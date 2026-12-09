@@ -16,7 +16,7 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 - `GET /api/health` returns `{"status": "ok", "database": "ok"}` (checks the DB; `503` if it is down)
 - `requirements.txt`, `.env.example`, a first pytest test for `/health`
 
-### Phase 2: Frontend skeleton
+### Phase 2: Frontend skeleton ✅
 - Vite + React app with the agreed folder structure
 - Tailwind with the warm Google palette tokens
 - `services/api.js` calls `/health` and the page shows "API connected"
