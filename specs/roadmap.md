@@ -10,7 +10,7 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 - Root `README.md`, `.gitignore`, this `specs/` folder
 - A local PostgreSQL database `linkmanager` (no Docker), with setup steps in the README
 
-### Phase 1: Backend skeleton
+### Phase 1: Backend skeleton ✅
 - FastAPI app with the agreed folder structure
 - `config.py` (env settings), `database.py` (engine and session), CORS middleware
 - `GET /api/health` returns `{"status": "ok", "database": "ok"}` (checks the DB; `503` if it is down)

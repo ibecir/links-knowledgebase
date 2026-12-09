@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+/* Warm Google palette: the only colors components may use (see specs/tech-stack.md). */
+@theme {
+  --color-cream: #FFF8F0;
+  --color-surface: #FFFFFF;
+  --color-ink: #3C2F2F;
+  --color-muted: #8A7B73;
+  --color-primary: #EA4335;
+  --color-accent: #FBBC05;
+  --color-success: #34A853;
+  --color-info: #4285F4;
+}
+
+@layer base {
+  body {
+    @apply bg-cream text-ink antialiased;
+  }
+}
