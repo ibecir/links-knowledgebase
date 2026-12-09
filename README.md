@@ -1,0 +1,72 @@
+# Link Manager
+
+Link Manager is a small web app for saving links, managing them, and sharing them with other people and with teams. Every new link starts as `pending`. Later, links are sent to a RAG service so users can ask questions about them, and the app is exposed as an MCP tool.
+
+The project is built spec-first. Start with the constitution:
+
+- [Mission](specs/mission.md): what we are building and why
+- [Tech stack](specs/tech-stack.md): the non-negotiable stack and rules
+- [Roadmap](specs/roadmap.md): the order of work, in small phases
+
+## Prerequisites
+
+- PostgreSQL running locally on `localhost:5432` (e.g. `brew services start postgresql@17`). No Docker.
+- Python 3.12+
+- Node 20+
+
+## Database
+
+Check that the server is up:
+
+```bash
+pg_isready -h localhost -p 5432
+```
+
+Create the database (once):
+
+```bash
+createdb -h localhost -p 5432 -U becirisakovic linkmanager
+```
+
+Connect to it:
+
+```bash
+psql -h localhost -p 5432 -U becirisakovic -d linkmanager
+```
+
+Reset it (deletes all data):
+
+```bash
+dropdb -h localhost -p 5432 -U becirisakovic linkmanager
+createdb -h localhost -p 5432 -U becirisakovic linkmanager
+```
+
+The backend connects with:
+
+```
+postgresql+psycopg://becirisakovic@localhost:5432/linkmanager
+```
+
+If your local user is different, replace `becirisakovic` with your own Postgres user in the commands above and in `backend/.env`.
+
+## Backend
+
+*Coming in Phase 1.*
+
+## Frontend
+
+*Coming in Phase 2.*
+
+## Workflow
+
+Each roadmap phase follows the same steps:
+
+1. **Branch** from `main`: `feature/phase-<N>-<short-name>`.
+2. **Spec first.** Create `specs/YYYY-MM-DD-<feature-name>/` with:
+   - `requirements.md`: the scope, decisions and context
+   - `plan.md`: numbered task groups
+   - `validation.md`: the checks that must pass before merging
+3. **Build** only the current phase, following `plan.md` in order.
+4. **Commit** in small, focused commits with imperative subjects (e.g. `Add link model`).
+5. **One PR per phase**, merged only when every check in `validation.md` passes.
+6. **On merge**, add ✅ to the phase heading in `specs/roadmap.md`.

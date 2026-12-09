@@ -11,7 +11,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 1.2 Commit: `Add .gitignore`
 
-## 2. Local database
+## 2. Local database ✅
 2.1 Confirm the local server is up: `pg_isready -h localhost -p 5432`
 
 2.2 Create the database: `createdb -h localhost -p 5432 -U becirisakovic linkmanager`
@@ -20,7 +20,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 2.4 Commit the spec update that removes Docker: `Use local PostgreSQL instead of Docker`
 
-## 3. README
+## 3. README ✅
 3.1 Create `README.md` with these sections:
 1. **Link Manager**: a one-paragraph description and links to the three constitution specs
 2. **Prerequisites**: PostgreSQL running locally on 5432, Python 3.12+, Node 20+
