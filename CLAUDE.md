@@ -14,7 +14,11 @@ Before any work, read `specs/mission.md`, `specs/tech-stack.md` and `specs/roadm
 5. Implement only the current phase, following `plan.md` group by group. Mark each finished group with ✅.
 6. Keep commits small and focused, with imperative subjects.
 7. Run every check in `validation.md` before saying the work is done.
-8. One PR per phase. When it merges, add ✅ to the phase heading in `specs/roadmap.md`.
+8. **Stop and hand over.** Report what was built and how to test it. The user tests, pushes and opens the PR (one PR per phase). When it merges, add ✅ to the phase heading in `specs/roadmap.md`.
+
+## Git: never push
+- **Never** run `git push`, `gh pr create` or any other command that sends anything to GitHub. The user does all pushing and PRs.
+- Committing locally on the feature branch is fine. When a phase is done, list the local commits and tell the user they are ready to test and push.
 
 ## Rules
 - Don't pull work forward from later phases, and don't over-engineer.

@@ -51,7 +51,35 @@ If your local user is different, replace `becirisakovic` with your own Postgres 
 
 ## Backend
 
-*Coming in Phase 1.*
+FastAPI + SQLAlchemy, in `backend/`. All routes are under `/api`.
+
+Set up (once):
+
+```bash
+cd backend
+python3.13 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env        # edit DATABASE_URL if your Postgres user differs
+```
+
+Run the API (from `backend/`, with the venv active):
+
+```bash
+uvicorn app.main:app --reload
+```
+
+- Health check: http://localhost:8000/api/health → `{"status": "ok", "database": "ok"}` (`503` if the database is down)
+- API docs: http://localhost:8000/docs
+- If port 8000 is taken, add `--port 8010` (or any free port).
+
+Run the tests (from `backend/`, with the venv active):
+
+```bash
+pytest
+```
+
+The tests use the same local `linkmanager` database.
 
 ## Frontend
 
