@@ -18,7 +18,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 2.4 Commit: `Add the Link model and migration`
 
-## 3. Tests
+## 3. Tests ✅
 3.1 `tests/test_link_model.py`: the six cases in requirements §5
 
 3.2 Commit: `Add tests for the Link model`
