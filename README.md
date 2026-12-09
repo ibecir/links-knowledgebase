@@ -83,7 +83,36 @@ The tests use the same local `linkmanager` database.
 
 ## Frontend
 
-*Coming in Phase 2.*
+React + Vite + Tailwind CSS 4, in `frontend/`. All API calls go through `src/services/api.js`.
+
+Set up (once):
+
+```bash
+cd frontend
+npm install
+cp .env.example .env        # VITE_API_URL=http://localhost:8000/api
+```
+
+Run the app (from `frontend/`, with the backend running):
+
+```bash
+npm run dev
+```
+
+- Open http://localhost:5173. The status card shows "API connected" when the backend is up, and "API unreachable" with a Retry button when it is not.
+- If the backend runs on another port, change `VITE_API_URL` in `.env` and restart `npm run dev`.
+
+Run the tests (they mock the API, so no backend is needed):
+
+```bash
+npm test
+```
+
+Build for production (output in `frontend/dist/`):
+
+```bash
+npm run build
+```
 
 ## Workflow
 
