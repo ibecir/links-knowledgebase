@@ -61,7 +61,10 @@ python3.13 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # edit DATABASE_URL if your Postgres user differs
+alembic upgrade head        # create or update the tables
 ```
+
+Run `alembic upgrade head` again whenever you pull changes that add migrations.
 
 Run the API (from `backend/`, with the venv active):
 
@@ -72,6 +75,7 @@ uvicorn app.main:app --reload
 - Health check: http://localhost:8000/api/health → `{"status": "ok", "database": "ok"}` (`503` if the database is down)
 - API docs: http://localhost:8000/docs
 - If port 8000 is taken, add `--port 8010` (or any free port).
+- Sign in: `POST /api/session` with `{"email": "ana@example.com"}` returns the user (`201` new, `200` existing). Other endpoints identify the user by the `X-User-Email` header, e.g. `GET /api/session/me`.
 
 Run the tests (from `backend/`, with the venv active):
 
@@ -79,7 +83,17 @@ Run the tests (from `backend/`, with the venv active):
 pytest
 ```
 
-The tests use the same local `linkmanager` database.
+The tests use the same local `linkmanager` database. They apply the migrations first (`alembic upgrade head`) and run each test inside a transaction that is rolled back, so they leave no data behind.
+
+Create a migration after changing a model (from `backend/`, with the venv active):
+
+```bash
+alembic revision --autogenerate -m "add links table"
+# review the new file in alembic/versions/, then:
+alembic upgrade head
+```
+
+The app never creates tables itself: Alembic owns the schema.
 
 ## Frontend
 

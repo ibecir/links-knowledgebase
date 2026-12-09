@@ -30,7 +30,7 @@ backend/
 │   ├── database.py    # Engine, SessionLocal, Base, get_db dependency
 │   ├── models/        # SQLAlchemy models
 │   ├── schemas/       # Pydantic request/response models
-│   ├── routers/       # HTTP endpoints, thin: validate → call service → respond
+│   ├── routers/       # HTTP endpoints, thin: validate → call service → respond (deps.py: shared dependencies)
 │   └── services/      # Business logic and DB access
 ├── alembic/           # Migrations
 ├── alembic.ini
@@ -49,7 +49,7 @@ backend/
 - **CORS** middleware allows the frontend origin from config (`CORS_ORIGINS`).
 - **API prefix.** All routers are mounted under `/api` (e.g. `GET /api/health`, `POST /api/links`).
 - **Layering.** Routers stay thin and logic lives in `services/`. This is where the RAG client will be added later.
-- **Identity.** The user's email comes in the `X-User-Email` request header, read by one `get_current_user` dependency. A request without it gets `400`, and an invalid email gets `422`. Emails are stored lowercased.
+- **Identity.** The user's email comes in the `X-User-Email` request header, read by one `get_current_user` dependency. A request without it gets `400`, and an invalid email gets `422`. An unknown valid email gets or creates the user. Emails are trimmed and stored lowercased, and are validated with one simple regex in `services/users.py` (no `email-validator` dependency).
 - **Access control.** All link permission checks go through one module, `services/access.py`, which returns `owner`, `edit`, `view` or none. A link the user cannot access gets `404` (so its existence is not revealed). An action above the user's permission gets `403`.
 - **Conflicts.** A duplicate team member or a duplicate share gets `409`.
 
@@ -125,7 +125,7 @@ The status badges are `pending` in yellow, `processing` in blue, `ready` in gree
 ## Infrastructure and tooling
 
 - **No Docker.** PostgreSQL runs locally on `localhost:5432` (e.g. Homebrew). The backend runs with `uvicorn` and the frontend with `npm run dev`.
-- **Tests:** backend `pytest` on the same local `linkmanager` database (no separate test DB for now; tests must clean up after themselves), frontend `vitest`.
+- **Tests:** backend `pytest` on the same local `linkmanager` database (no separate test DB). The test session runs `alembic upgrade head` first, and each test runs inside a transaction that is rolled back, so no data is left behind, frontend `vitest`.
 - A root `README.md` gives the run instructions for the DB, backend and frontend.
 
 ## Explicitly not used

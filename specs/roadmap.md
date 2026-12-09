@@ -16,7 +16,7 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 - `GET /api/health` returns `{"status": "ok", "database": "ok"}` (checks the DB; `503` if it is down)
 - `requirements.txt`, `.env.example`, a first pytest test for `/health`
 
-### Phase 2: Frontend skeleton
+### Phase 2: Frontend skeleton ✅
 - Vite + React app with the agreed folder structure
 - Tailwind with the warm Google palette tokens
 - `services/api.js` calls `/health` and the page shows "API connected"
@@ -26,8 +26,8 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 
 ### Phase 3: User model and sign-in
 - Alembic set up. `User` model: `id`, `email` (unique, lowercased), `created_at`
-- `POST /session` with `{email}` gets or creates the user and returns it (`422` on an invalid email)
-- A `get_current_user` dependency reads `X-User-Email` (`400` when it is missing)
+- `POST /api/session` with `{email}` gets or creates the user and returns it (`201` new, `200` existing, `422` on an invalid email)
+- A `get_current_user` dependency reads `X-User-Email` (`400` when it is missing), used by `GET /api/session/me`
 
 ### Phase 4: Link model
 - `Link` model: `id`, `url`, `title` (optional), `status` (default `pending`), `owner_id` → users, `created_at`, `updated_at`
