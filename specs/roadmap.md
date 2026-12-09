@@ -6,9 +6,9 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 
 ## Foundation
 
-### Phase 0: Repository skeleton
+### Phase 0: Repository skeleton ✅
 - Root `README.md`, `.gitignore`, this `specs/` folder
-- `docker-compose.yml` that runs PostgreSQL only
+- A local PostgreSQL database `linkmanager` (no Docker), with setup steps in the README
 
 ### Phase 1: Backend skeleton
 - FastAPI app with the agreed folder structure

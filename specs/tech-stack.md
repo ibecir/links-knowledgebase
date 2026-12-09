@@ -10,7 +10,7 @@ The core stack is **non-negotiable**. Changing anything in this file requires an
 | ORM             | SQLAlchemy 2.x                           |
 | Validation      | Pydantic v2 (+ `pydantic-settings`)      |
 | Migrations      | Alembic                                  |
-| Database        | PostgreSQL 16 (run via Docker Compose)   |
+| Database        | PostgreSQL 17, local install (no Docker) |
 | Frontend        | React 18+ with Vite (JavaScript)         |
 | State           | Zustand (user state only)                |
 | Styling         | Tailwind CSS with a warm Google palette  |
@@ -68,7 +68,7 @@ backend/
 ### `.env.example`
 
 ```
-DATABASE_URL=postgresql+psycopg://linkmanager:linkmanager@localhost:5432/linkmanager
+DATABASE_URL=postgresql+psycopg://becirisakovic@localhost:5432/linkmanager
 CORS_ORIGINS=http://localhost:5173
 ```
 
@@ -123,13 +123,14 @@ The status badges are `pending` in yellow, `processing` in blue, `ready` in gree
 
 ## Infrastructure and tooling
 
-- **Docker Compose** runs **PostgreSQL only**. The backend runs with `uvicorn` and the frontend with `npm run dev`.
+- **No Docker.** PostgreSQL runs locally on `localhost:5432` (e.g. Homebrew). The backend runs with `uvicorn` and the frontend with `npm run dev`.
 - **Tests:** backend `pytest` (on a separate test database), frontend `vitest`.
 - A root `README.md` gives the run instructions for the DB, backend and frontend.
 
 ## Explicitly not used
 
 - Password auth, OAuth, JWT
+- Docker or Docker Compose for local development
 - Redux, MobX, React Query or any other state or data library beyond Zustand
 - UI component libraries (MUI, Chakra…)
 - TypeScript (we stay with plain JS to keep it simple)
