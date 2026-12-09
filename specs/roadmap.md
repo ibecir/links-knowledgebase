@@ -13,7 +13,7 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 ### Phase 1: Backend skeleton
 - FastAPI app with the agreed folder structure
 - `config.py` (env settings), `database.py` (engine and session), CORS middleware
-- `GET /health` returns `{"status": "ok"}`
+- `GET /api/health` returns `{"status": "ok", "database": "ok"}` (checks the DB; `503` if it is down)
 - `requirements.txt`, `.env.example`, a first pytest test for `/health`
 
 ### Phase 2: Frontend skeleton
