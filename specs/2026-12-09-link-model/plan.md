@@ -9,7 +9,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 1.3 Commit: `Add Phase 4 link model spec`
 
-## 2. Model and migration
+## 2. Model and migration ✅
 2.1 `app/models/link.py`: `Link(Base)` with the columns from requirements §1 and `CheckConstraint("status IN ('pending')", name="ck_links_status")`; `owner = relationship(back_populates="links")`
 
 2.2 `app/models/user.py`: `links = relationship(back_populates="owner", passive_deletes=True)`; export `Link` from `app/models/__init__.py`
