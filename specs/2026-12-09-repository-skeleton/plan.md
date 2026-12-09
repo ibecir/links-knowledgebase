@@ -41,7 +41,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 4.2 Commit: `Add CLAUDE.md agent instructions`
 
-## 5. Validate and close
+## 5. Validate and close ✅
 5.1 Run every check in `validation.md`
 
 5.2 Add ✅ to `### Phase 0: Repository skeleton` in `specs/roadmap.md`
