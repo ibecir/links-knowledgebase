@@ -13,7 +13,7 @@ The core stack is **non-negotiable**. Changing anything in this file requires an
 | Database        | PostgreSQL 17, local install (no Docker) |
 | Frontend        | React 18+ with Vite (JavaScript)         |
 | State           | Zustand (user state only)                |
-| Styling         | Tailwind CSS with a warm Google palette  |
+| Styling         | Tailwind CSS 4 with a warm Google palette |
 | Backend tests   | Pytest + FastAPI `TestClient`            |
 | Frontend tests  | Vitest + React Testing Library           |
 
@@ -120,7 +120,7 @@ The palette is warm-led: a cream background, with red and yellow driving the UI.
 | `success`     | `#34A853` | Google Green: `ready`, `edit` badge     |
 | `info`        | `#4285F4` | Google Blue: `processing`, links, `view` badge |
 
-The status badges are `pending` in yellow, `processing` in blue, `ready` in green and `failed` in red. Define these tokens once in the Tailwind theme and use only the tokens, never raw hex values in components.
+The status badges are `pending` in yellow, `processing` in blue, `ready` in green and `failed` in red. Define these tokens once, in `src/index.css` under Tailwind's `@theme`, and use only the tokens, never raw hex values in components.
 
 ## Infrastructure and tooling
 
