@@ -31,7 +31,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 3.2 Commit: `Add README with database setup and workflow`
 
-## 4. Agent instructions
+## 4. Agent instructions ✅
 4.1 Create `CLAUDE.md`, under about 40 lines:
 - Read `specs/mission.md`, `specs/tech-stack.md` and `specs/roadmap.md` before any work. The tech stack is non-negotiable.
 - For a phase, create the branch and `specs/YYYY-MM-DD-<feature>/` with `requirements.md`, `plan.md` and `validation.md`. Ask the user about the spec before writing it.
