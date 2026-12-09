@@ -23,7 +23,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 3.2 Commit: `Add tests for the Link model`
 
-## 4. Validate and hand over
+## 4. Validate and hand over ✅
 4.1 Run every check in `validation.md`
 
 4.2 Mark the plan groups ✅; list the local commits for the user to test and push. **Do not push.**
