@@ -65,6 +65,7 @@ backend/
 
 - `link_shares` has a CHECK constraint so that exactly one of `user_id`/`team_id` is set, and unique constraints on `(link_id, user_id)` and `(link_id, team_id)`.
 - Deleting a link or a team cascades to its shares and memberships.
+- `links`: `url` is `varchar(2048)`, `title` is `varchar(500)` (nullable), `status` is `varchar(20)` (default `pending`) guarded by the CHECK constraint `ck_links_status`. The CHECK allows only `pending` until Phase 20 widens it to `processing`, `ready` and `failed`. `owner_id` is indexed and uses `ON DELETE CASCADE`. `updated_at` is set by the DB on insert and by SQLAlchemy (`onupdate`) on every update. The same owner may save a URL more than once.
 
 ### `.env.example`
 
