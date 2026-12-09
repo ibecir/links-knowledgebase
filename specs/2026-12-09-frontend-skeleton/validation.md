@@ -5,7 +5,7 @@ The branch can merge when **every** check below passes. Run the checks from `fro
 ## A. Structure
 - [ ] `frontend/src/` has `components/`, `pages/`, `hooks/`, `services/api.js`, `context/` and `App.jsx`
 - [ ] `frontend/.env.example` exists. `.env` and `node_modules/` are **not** tracked (`git status` doesn't list them).
-- [ ] No ESLint config or packages, no demo assets, no router, no Zustand
+- [ ] No ESLint or oxlint config or packages, no demo assets, no router, no Zustand
 - [ ] `fetch` appears only in `src/services/api.js`: `grep -rn "fetch(" src --include=*.js --include=*.jsx | grep -v test` lists only that file
 - [ ] No raw hex colors in components: `grep -rnE "#[0-9A-Fa-f]{6}" src --include=*.jsx` finds nothing
 

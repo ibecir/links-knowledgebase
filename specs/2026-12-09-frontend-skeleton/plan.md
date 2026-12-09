@@ -12,7 +12,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 ## 2. Project setup ✅
 2.1 Scaffold with `npm create vite@latest frontend -- --template react`, then `npm install`
 
-2.2 Remove ESLint (`eslint.config.js`, the eslint packages and the `lint` script), the demo assets (`src/assets/`, `public/vite.svg`) and `App.css`
+2.2 Remove the template linter (the current template ships oxlint, not ESLint: `.oxlintrc.json`, the `oxlint` package and the `lint` script), the demo assets (`src/assets/`, `public/`, the favicon link), the template README and `App.css`
 
 2.3 Create `src/components/`, `src/pages/`, `src/hooks/`, `src/services/` and `src/context/`. Add a `.gitkeep` to folders with no files yet.
 

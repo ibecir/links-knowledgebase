@@ -49,7 +49,7 @@ This phase creates the React frontend with the folder structure from `tech-stack
 |---|----------|--------|
 | D1 | Tailwind 4 with `@theme` tokens in CSS | The current major version. Tokens are defined once in `index.css`, with no config file. `tech-stack.md` is updated to say Tailwind CSS 4. |
 | D2 | React 19 | What the Vite template installs today. It meets "React 18+", so the stack table doesn't change. |
-| D3 | No ESLint | Consistent with Phase 1: no lint or format tools yet. |
+| D3 | No linter (ESLint or the oxlint the template now ships) | Consistent with Phase 1: no lint or format tools yet. |
 | D4 | Health state in a `useHealth` hook | `tech-stack.md`: server data lives in hooks, which handle loading and error. |
 | D5 | Errors are normalized to `ApiError` in `api.js` | One place turns the backend's `{"detail": ...}` contract into a readable message. Later hooks reuse it. |
 | D6 | Default dev port 5173 | The Vite default, and the origin the backend's `CORS_ORIGINS` already allows. |
