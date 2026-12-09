@@ -1,0 +1,135 @@
+# Tech Stack
+
+The core stack is **non-negotiable**. Changing anything in this file requires an explicit decision recorded here first.
+
+## Overview
+
+| Layer           | Choice                                   |
+|-----------------|------------------------------------------|
+| Backend         | Python 3.12+, FastAPI                    |
+| ORM             | SQLAlchemy 2.x                           |
+| Validation      | Pydantic v2 (+ `pydantic-settings`)      |
+| Migrations      | Alembic                                  |
+| Database        | PostgreSQL 16 (run via Docker Compose)   |
+| Frontend        | React 18+ with Vite (JavaScript)         |
+| State           | Zustand (user state only)                |
+| Styling         | Tailwind CSS with a warm Google palette  |
+| Backend tests   | Pytest + FastAPI `TestClient`            |
+| Frontend tests  | Vitest + React Testing Library           |
+
+## Backend
+
+### Structure
+
+```
+backend/
+├── app/
+│   ├── __init__.py
+│   ├── main.py        # FastAPI app, CORS, router registration, error handlers
+│   ├── config.py      # Settings loaded from env (pydantic-settings)
+│   ├── database.py    # Engine, SessionLocal, Base, get_db dependency
+│   ├── models/        # SQLAlchemy models
+│   ├── schemas/       # Pydantic request/response models
+│   ├── routers/       # HTTP endpoints, thin: validate → call service → respond
+│   └── services/      # Business logic and DB access
+├── alembic/           # Migrations
+├── alembic.ini
+├── tests/
+├── requirements.txt
+└── .env.example
+```
+
+### Rules
+
+- **JSON only.** Every response, including errors, is JSON.
+- **Errors.** Use meaningful status codes: `200`, `201`, `204`, `400`, `404`, `422`, `500`. Errors have a consistent shape: `{"detail": "<message>"}`.
+- **Pydantic** for every request body and response (`response_model` on each route).
+- **SQLAlchemy** for all DB access. No raw SQL in routers.
+- **Alembic** owns the schema. No `Base.metadata.create_all()` in the app.
+- **CORS** middleware allows the frontend origin from config (`CORS_ORIGINS`).
+- **Layering.** Routers stay thin and logic lives in `services/`. This is where the RAG client will be added later.
+- **Identity.** The user's email comes in the `X-User-Email` request header, read by one `get_current_user` dependency. A request without it gets `400`, and an invalid email gets `422`. Emails are stored lowercased.
+- **Access control.** All link permission checks go through one module, `services/access.py`, which returns `owner`, `edit`, `view` or none. A link the user cannot access gets `404` (so its existence is not revealed). An action above the user's permission gets `403`.
+- **Conflicts.** A duplicate team member or a duplicate share gets `409`.
+
+### Data model (v1)
+
+| Table          | Columns                                                                 |
+|----------------|-------------------------------------------------------------------------|
+| `users`        | `id`, `email` (unique), `created_at`                                    |
+| `links`        | `id`, `url`, `title`, `status`, `owner_id` → users, `created_at`, `updated_at` |
+| `teams`        | `id`, `name`, `owner_id` → users, `created_at`                          |
+| `team_members` | `team_id` → teams, `user_id` → users (composite PK)                     |
+| `link_shares`  | `id`, `link_id` → links, `user_id` → users *or* `team_id` → teams, `permission` (`view`/`edit`), `created_at` |
+
+- `link_shares` has a CHECK constraint so that exactly one of `user_id`/`team_id` is set, and unique constraints on `(link_id, user_id)` and `(link_id, team_id)`.
+- Deleting a link or a team cascades to its shares and memberships.
+
+### `.env.example`
+
+```
+DATABASE_URL=postgresql+psycopg://linkmanager:linkmanager@localhost:5432/linkmanager
+CORS_ORIGINS=http://localhost:5173
+```
+
+## Frontend
+
+### Structure
+
+```
+frontend/
+├── src/
+│   ├── components/    # Reusable UI pieces (LinkCard, LinkForm, StatusBadge, ShareDialog…)
+│   ├── pages/         # Route-level screens (SignIn, Links, SharedWithMe, Teams, TeamDetail)
+│   ├── hooks/         # Data hooks (useLinks, useTeams, useShares) that handle loading/error
+│   ├── services/
+│   │   └── api.js     # ALL API calls live here, nowhere else
+│   ├── context/       # Zustand store(s): userStore.js
+│   └── App.jsx
+├── package.json
+└── .env.example
+```
+
+### Rules
+
+- **Zustand** for user state (the signed-in email), persisted to `localStorage`. Server data lives in hooks, not in a global store.
+- **One API file.** `src/services/api.js` is the only module that calls `fetch`. It adds `X-User-Email` and normalizes errors.
+- **Async states.** Every async operation shows a loading state and a readable error state.
+- **Mobile-first.** Write base styles for small screens and add `sm:`/`md:` breakpoints to scale up.
+- **Minimal UI.** No component library, no animations beyond simple transitions.
+
+### `.env.example`
+
+```
+VITE_API_URL=http://localhost:8000
+```
+
+## Styling: warm Google palette
+
+The palette is warm-led: a cream background, with red and yellow driving the UI. Green and blue are used only for meaning (statuses and info).
+
+| Token         | Hex       | Use                                     |
+|---------------|-----------|-----------------------------------------|
+| `cream`       | `#FFF8F0` | Page background                         |
+| `surface`     | `#FFFFFF` | Cards, inputs                           |
+| `ink`         | `#3C2F2F` | Primary text (warm dark brown)          |
+| `muted`       | `#8A7B73` | Secondary text, borders                 |
+| `primary`     | `#EA4335` | Google Red: primary buttons, focus, `owner` |
+| `accent`      | `#FBBC05` | Google Yellow: highlights, `pending`    |
+| `success`     | `#34A853` | Google Green: `ready`, `edit` badge     |
+| `info`        | `#4285F4` | Google Blue: `processing`, links, `view` badge |
+
+The status badges are `pending` in yellow, `processing` in blue, `ready` in green and `failed` in red. Define these tokens once in the Tailwind theme and use only the tokens, never raw hex values in components.
+
+## Infrastructure and tooling
+
+- **Docker Compose** runs **PostgreSQL only**. The backend runs with `uvicorn` and the frontend with `npm run dev`.
+- **Tests:** backend `pytest` (on a separate test database), frontend `vitest`.
+- A root `README.md` gives the run instructions for the DB, backend and frontend.
+
+## Explicitly not used
+
+- Password auth, OAuth, JWT
+- Redux, MobX, React Query or any other state or data library beyond Zustand
+- UI component libraries (MUI, Chakra…)
+- TypeScript (we stay with plain JS to keep it simple)

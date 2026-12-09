@@ -1,0 +1,144 @@
+# Roadmap
+
+The work is ordered in very small phases. Each phase is a thin slice that can be demoed. Finish one phase, including its tests, before starting the next.
+
+v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the RAG knowledge base and MCP.
+
+## Foundation
+
+### Phase 0: Repository skeleton
+- Root `README.md`, `.gitignore`, this `specs/` folder
+- `docker-compose.yml` that runs PostgreSQL only
+
+### Phase 1: Backend skeleton
+- FastAPI app with the agreed folder structure
+- `config.py` (env settings), `database.py` (engine and session), CORS middleware
+- `GET /health` returns `{"status": "ok"}`
+- `requirements.txt`, `.env.example`, a first pytest test for `/health`
+
+### Phase 2: Frontend skeleton
+- Vite + React app with the agreed folder structure
+- Tailwind with the warm Google palette tokens
+- `services/api.js` calls `/health` and the page shows "API connected"
+- `.env.example`, a first Vitest test
+
+## Users and links
+
+### Phase 3: User model and sign-in
+- Alembic set up. `User` model: `id`, `email` (unique, lowercased), `created_at`
+- `POST /session` with `{email}` gets or creates the user and returns it (`422` on an invalid email)
+- A `get_current_user` dependency reads `X-User-Email` (`400` when it is missing)
+
+### Phase 4: Link model
+- `Link` model: `id`, `url`, `title` (optional), `status` (default `pending`), `owner_id` → users, `created_at`, `updated_at`
+- Migration applied
+
+### Phase 5: Create and list own links (API)
+- `POST /links` returns `201` with status `pending`
+- `GET /links?scope=mine` lists the current user's own links
+- URL validation (`422` on a bad URL)
+
+### Phase 6: Read, update and delete own links (API)
+- `GET /links/{id}`, `PATCH /links/{id}`, `DELETE /links/{id}` (`204`)
+- `404` for a missing link or one the user cannot access
+- Tests for each endpoint
+
+## Core UI
+
+### Phase 7: Email sign-in
+- Zustand `userStore` persisted to `localStorage`
+- A "Sign in with your email" page and a "Switch user" action; `api.js` sends `X-User-Email`
+
+### Phase 8: My links list UI
+- A `useLinks` hook with loading, error and empty states
+- A mobile-first list of `LinkCard`s with a `StatusBadge`
+
+### Phase 9: Add link UI
+- A `LinkForm` with client-side URL validation; the new link appears as `pending`
+
+### Phase 10: Edit and delete UI
+- Inline edit of the title or URL, and delete with confirmation
+- Loading and error feedback on each action
+
+## Teams
+
+### Phase 11: Team model and create/list (API)
+- `Team` model (`id`, `name`, `owner_id`) and `TeamMember` model (`team_id`, `user_id`). The owner is added as a member.
+- `POST /teams` (`201`) and `GET /teams` (teams the user belongs to)
+
+### Phase 12: Team management (API)
+- `PATCH /teams/{id}` (rename) and `DELETE /teams/{id}`: owner only (`403` otherwise)
+- `POST /teams/{id}/members` with `{email}` gets or creates the user (`409` if they are already a member)
+- `DELETE /teams/{id}/members/{user_id}`: the owner removes anyone, a member removes only themselves (leave). The owner cannot leave.
+
+### Phase 13: Teams UI
+- A Teams page: create a team, see your teams and their members
+- For the owner: add a member by email, remove members, rename or delete the team. For members: leave.
+
+## Sharing
+
+### Phase 14: Share with a user (API)
+- `LinkShare` model: `link_id`, `user_id` *or* `team_id` (exactly one), `permission` (`view` | `edit`)
+- `POST /links/{id}/shares` with `{email, permission}` (owner only; the user is created if needed)
+- `GET /links/{id}/shares` and `DELETE /links/{id}/shares/{share_id}` (owner only)
+
+### Phase 15: Share with a team (API)
+- `POST /links/{id}/shares` also accepts `{team_id, permission}`. The sharer must be a member of the team.
+- `409` when the same user or team already has a share; use `PATCH` on the share to change its permission
+
+### Phase 16: Access rules
+- One `services/access.py` that works out a user's permission on a link: `owner` > `edit` > `view` > none
+- `GET`, `PATCH` and `DELETE /links/{id}` use it: `edit` may change the title or URL, and only `owner` may delete (`403`)
+- Tests cover direct shares, team shares, overlapping shares and leaving a team (access is lost)
+
+### Phase 17: Shared link lists (API)
+- `GET /links?scope=shared` returns links shared with the user, directly or through any team
+- `GET /links?scope=team&team_id=…` returns links shared with that team (members only)
+- Each link in a response includes `owner_email` and the caller's `permission`
+
+### Phase 18: Sharing UI
+- Tabs: **My links**, **Shared with me**, **Teams → team links**
+- A Share dialog on owned links: pick a person (email) or a team, choose `view`/`edit`, see and revoke current shares
+- Edit controls appear only when the caller's permission is `edit` or `owner`
+
+### Phase 19: v1 polish and run instructions
+- Responsive check on a phone and a desktop, empty-state copy, focus styles
+- The README covers the full setup: DB → migrations → backend → frontend → tests, plus a short demo script with two emails and one team
+
+## Knowledge base (RAG)
+
+### Phase 20: Status lifecycle
+- Allow the statuses `pending → processing → ready | failed`
+- The `StatusBadge` shows all four
+
+### Phase 21: RAG client service
+- `services/rag_client.py` wraps the external RAG API (base URL and key in config)
+- Mocked in tests
+
+### Phase 22: Send a link to RAG
+- `POST /links/{id}/ingest` (owner or `edit`) sets `processing`, calls RAG, then sets `ready` or `failed`
+- An "Ingest" or "Retry" button in the UI
+
+### Phase 23: Automatic ingestion
+- A new link is queued for ingestion in the background after it is created
+
+### Phase 24: Ask the knowledge base
+- `POST /ask` with `{question, scope: "mine" | "team" | "all", team_id?}` returns an answer and the source links
+- Sources are limited to links the user can access within the chosen scope, using `services/access.py`
+- An "Ask" page: a scope picker, a question box, the answer and the cited links
+
+## MCP
+
+### Phase 25: MCP server
+- Expose the tools `add_link`, `list_links(scope)`, `share_link`, `list_teams` and `ask(scope)`, with the user's email as a parameter
+- They reuse the existing `services/`, with no duplicated logic and no bypassing of the access rules
+
+### Phase 26: MCP docs and test
+- Instructions for connecting from an MCP client (such as Claude) and a smoke test
+
+## Rules for every phase
+
+- Keep each phase small. If a phase grows, split it.
+- Add or update tests for the changed behavior, including access tests for anything shared.
+- Update the README when how-to-run changes.
+- Do not pull work forward from later phases.
