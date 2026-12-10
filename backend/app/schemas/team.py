@@ -3,6 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, field_validator
 
 from app.services.teams import MAX_TEAM_NAME_LENGTH, normalize_team_name
+from app.services.users import is_valid_email, normalize_email
 
 
 def _check_name(value: str) -> str:
@@ -25,6 +26,20 @@ class TeamCreate(BaseModel):
 
 class TeamRename(TeamCreate):
     """The new name. It follows the same rules as a new team's name."""
+
+
+class MemberAdd(BaseModel):
+    """Who to add. Any valid email works; the user is created if they have never signed in."""
+
+    email: str
+
+    @field_validator("email")
+    @classmethod
+    def check_email(cls, value: str) -> str:
+        email = normalize_email(value)
+        if not is_valid_email(email):
+            raise ValueError("Invalid email")
+        return email
 
 
 class MemberRead(BaseModel):

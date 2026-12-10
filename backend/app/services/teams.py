@@ -3,12 +3,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Team, TeamMember, User
+from app.services.users import get_or_create_user
 
 MAX_TEAM_NAME_LENGTH = 100
 
 
 class NameTaken(Exception):
     """The owner already has a team with this name (ignoring case)."""
+
+
+class AlreadyMember(Exception):
+    """The user is already a member of the team."""
 
 
 def normalize_team_name(raw: str) -> str:
@@ -85,3 +90,29 @@ def delete_team(db: Session, team: Team) -> None:
     """Delete `team`; the database removes its memberships."""
     db.delete(team)
     db.commit()
+
+
+def add_member(db: Session, team: Team, email: str) -> User:
+    """Add the user with this (normalized, valid) email, creating the user if needed."""
+    user, _ = get_or_create_user(db, email)
+    if db.get(TeamMember, (team.id, user.id)) is not None:
+        raise AlreadyMember
+    db.add(TeamMember(team_id=team.id, user_id=user.id))
+    try:
+        db.commit()
+    except IntegrityError:  # a racing request added the same member first
+        db.rollback()
+        raise AlreadyMember from None
+    return user
+
+
+def remove_member(db: Session, team: Team, user_id: int) -> bool:
+    """Remove a membership. False when that user is not a member of `team`."""
+    if not 1 <= user_id <= MAX_ID:
+        return False
+    membership = db.get(TeamMember, (team.id, user_id))
+    if membership is None:
+        return False
+    db.delete(membership)
+    db.commit()
+    return True
