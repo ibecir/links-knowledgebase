@@ -1,7 +1,28 @@
-import { Navigate, Route, Routes, useNavigate } from 'react-router'
+import { NavLink, Navigate, Route, Routes, useNavigate } from 'react-router'
 import { useUserStore } from './context/userStore'
 import Links from './pages/Links'
 import SignIn from './pages/SignIn'
+import Teams from './pages/Teams'
+
+const navLink = ({ isActive }) =>
+  `rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+    isActive ? 'bg-primary/10 text-primary' : 'text-muted hover:text-primary'
+  }`
+
+function Nav() {
+  return (
+    <nav aria-label="Main" className="border-b border-muted/20 bg-surface">
+      <div className="mx-auto flex max-w-2xl gap-1 px-2 py-2 sm:px-4">
+        <NavLink to="/" end className={navLink}>
+          My links
+        </NavLink>
+        <NavLink to="/teams" className={navLink}>
+          Teams
+        </NavLink>
+      </div>
+    </nav>
+  )
+}
 
 function Header() {
   const user = useUserStore((state) => state.user)
@@ -45,11 +66,13 @@ export default function App() {
   return (
     <div className="min-h-screen">
       <Header />
+      {signedIn && <Nav />}
 
       <main className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
         <Routes>
           <Route path="/signin" element={signedIn ? <Navigate to="/" replace /> : <SignIn />} />
           <Route path="/" element={signedIn ? <Links /> : <Navigate to="/signin" replace />} />
+          <Route path="/teams" element={signedIn ? <Teams /> : <Navigate to="/signin" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

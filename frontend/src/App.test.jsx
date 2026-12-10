@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useUserStore } from './context/userStore'
 import { ANA, jsonResponse, mockFetch, renderApp, signInAs } from './test/utils'
@@ -69,5 +69,31 @@ describe('API status on the sign-in page', () => {
 
     expect(await screen.findByText('API connected')).toBeInTheDocument()
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+  })
+})
+
+describe('Header navigation', () => {
+  it('links My links and Teams, and marks the current page', async () => {
+    mockFetch(healthy)
+    signInAs()
+    renderApp('/')
+
+    const nav = await screen.findByRole('navigation', { name: 'Main' })
+    expect(await screen.findByRole('heading', { name: 'My links' })).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'My links' })).toHaveAttribute('aria-current', 'page')
+
+    fireEvent.click(within(nav).getByRole('link', { name: 'Teams' }))
+
+    expect(await screen.findByRole('heading', { name: 'Teams' })).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Teams' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'My links' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('hides the navigation and protects /teams when signed out', async () => {
+    mockFetch(healthy)
+    renderApp('/teams')
+
+    expect(await screen.findByRole('heading', { name: 'Sign in with your email' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
   })
 })
