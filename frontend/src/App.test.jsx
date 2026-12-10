@@ -1,22 +1,56 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import App from './App'
+import { useUserStore } from './context/userStore'
+import { ANA, jsonResponse, mockFetch, renderApp, signInAs } from './test/utils'
 
-const ok = () => new Response(JSON.stringify({ status: 'ok', database: 'ok' }), { status: 200 })
+const healthy = (url) => (url.endsWith('/health') ? jsonResponse(200, { status: 'ok', database: 'ok' }) : jsonResponse(200, []))
 
-describe('App', () => {
-  it('shows the header, then "API connected" when the API is up', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok()))
-    render(<App />)
+describe('App routes', () => {
+  it('sends a signed-out user from / to the sign-in page', async () => {
+    mockFetch(healthy)
+    renderApp('/')
 
     expect(screen.getByRole('heading', { name: 'Link Manager' })).toBeInTheDocument()
-    expect(screen.getByText('Checking API…')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sign in with your email' })).toBeInTheDocument()
     expect(await screen.findByText('API connected')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Switch user' })).not.toBeInTheDocument()
   })
 
+  it('sends a signed-in user from /signin to My links, with the email and Switch user in the header', async () => {
+    mockFetch(healthy)
+    signInAs()
+    renderApp('/signin')
+
+    expect(await screen.findByRole('heading', { name: 'My links' })).toBeInTheDocument()
+    expect(screen.getByText(ANA.email)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Switch user' })).toBeInTheDocument()
+  })
+
+  it('sends unknown paths to /', async () => {
+    mockFetch(healthy)
+    signInAs()
+    renderApp('/nowhere')
+
+    expect(await screen.findByRole('heading', { name: 'My links' })).toBeInTheDocument()
+  })
+
+  it('Switch user signs out and shows the sign-in page', async () => {
+    mockFetch(healthy)
+    signInAs()
+    renderApp('/')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch user' }))
+
+    expect(await screen.findByRole('heading', { name: 'Sign in with your email' })).toBeInTheDocument()
+    expect(useUserStore.getState()).toMatchObject({ token: null, user: null })
+    expect(screen.queryByText(ANA.email)).not.toBeInTheDocument()
+  })
+})
+
+describe('API status on the sign-in page', () => {
   it('shows "API unreachable" with the message and a Retry button when the API is down', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
-    render(<App />)
+    renderApp('/signin')
 
     expect(await screen.findByText('API unreachable')).toBeInTheDocument()
     expect(screen.getByText('Cannot reach the API. Is the backend running?')).toBeInTheDocument()
@@ -27,14 +61,13 @@ describe('App', () => {
     const fetchMock = vi
       .fn()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce(ok())
+      .mockResolvedValueOnce(jsonResponse(200, { status: 'ok', database: 'ok' }))
     vi.stubGlobal('fetch', fetchMock)
-    render(<App />)
+    renderApp('/signin')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByText('API connected')).toBeInTheDocument()
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
   })
 })

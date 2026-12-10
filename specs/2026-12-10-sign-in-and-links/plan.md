@@ -33,7 +33,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 3.5 Commit: `Add the user store and token handling in the API client`
 
-## 4. Frontend: routing and sign-in (Phase 7)
+## 4. Frontend: routing and sign-in (Phase 7) ✅
 4.1 `main.jsx`: `BrowserRouter`. `App.jsx`: the header (email + Switch user) and the routes with redirects
 
 4.2 `pages/SignIn.jsx` (with `ApiStatus` below the form)

@@ -1,18 +1,57 @@
-import ApiStatus from './components/ApiStatus'
+import { Navigate, Route, Routes, useNavigate } from 'react-router'
+import { useUserStore } from './context/userStore'
+import Links from './pages/Links'
+import SignIn from './pages/SignIn'
+
+function Header() {
+  const user = useUserStore((state) => state.user)
+  const signOut = useUserStore((state) => state.signOut)
+  const navigate = useNavigate()
+
+  function switchUser() {
+    signOut()
+    navigate('/signin', { replace: true })
+  }
+
+  return (
+    <header className="border-b border-muted/20 bg-surface">
+      <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
+        <h1 className="shrink-0 text-xl font-semibold sm:text-2xl">
+          <span className="text-primary">Link</span> Manager
+        </h1>
+
+        {user && (
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="truncate text-sm text-muted" title={user.email}>
+              {user.email}
+            </span>
+            <button
+              type="button"
+              onClick={switchUser}
+              className="shrink-0 rounded-lg border border-muted/40 px-3 py-1.5 text-sm font-medium transition-colors hover:border-primary hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              Switch user
+            </button>
+          </div>
+        )}
+      </div>
+    </header>
+  )
+}
 
 export default function App() {
+  const signedIn = useUserStore((state) => Boolean(state.token))
+
   return (
     <div className="min-h-screen">
-      <header className="border-b border-muted/20 bg-surface">
-        <div className="mx-auto max-w-2xl px-4 py-4 sm:px-6">
-          <h1 className="text-xl font-semibold sm:text-2xl">
-            <span className="text-primary">Link</span> Manager
-          </h1>
-        </div>
-      </header>
+      <Header />
 
       <main className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
-        <ApiStatus />
+        <Routes>
+          <Route path="/signin" element={signedIn ? <Navigate to="/" replace /> : <SignIn />} />
+          <Route path="/" element={signedIn ? <Links /> : <Navigate to="/signin" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </main>
     </div>
   )
