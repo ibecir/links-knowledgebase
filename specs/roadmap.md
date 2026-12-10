@@ -24,7 +24,7 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 
 ## Users and links
 
-### Phase 3: User model and sign-in
+### Phase 3: User model and sign-in ✅
 - Alembic set up. `User` model: `id`, `email` (unique, lowercased), `created_at`
 - `POST /api/session` with `{email}` gets or creates the user and returns it (`201` new, `200` existing, `422` on an invalid email)
 - A `get_current_user` dependency reads `X-User-Email` (`400` when it is missing), used by `GET /api/session/me`
