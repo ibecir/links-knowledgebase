@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { useUserStore } from '../context/userStore'
-import { ApiError, getHealth, listLinks, signIn } from './api'
+import { ApiError, createLink, getHealth, listLinks, signIn } from './api'
 
 function jsonResponse(status, body) {
   return new Response(JSON.stringify(body), {
@@ -116,5 +116,22 @@ describe('signIn', () => {
 
     expect(error.status).toBe(422)
     expect(error.message).toBe('Invalid email')
+  })
+})
+
+describe('createLink', () => {
+  it('POSTs the url and title with the token and returns the link', async () => {
+    useUserStore.getState().signIn('tok', { id: 1, email: 'ana@example.com' })
+    const link = { id: 7, url: 'https://example.com', title: 'Ex', status: 'pending' }
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(201, link))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(createLink({ url: 'https://example.com', title: 'Ex' })).resolves.toEqual(link)
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/links')
+    expect(options.method).toBe('POST')
+    expect(options.headers.Authorization).toBe('Bearer tok')
+    expect(JSON.parse(options.body)).toEqual({ url: 'https://example.com', title: 'Ex' })
   })
 })

@@ -9,7 +9,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 1.3 Commit: `Add Phase 9 add link UI spec`
 
-## 2. API client and Modal
+## 2. API client and Modal ✅
 2.1 `api.js`: `createLink`; test in `api.test.js`
 
 2.2 `components/Modal.jsx`; `src/test/setup.js` stubs `showModal`/`close`; `Modal.test.jsx`

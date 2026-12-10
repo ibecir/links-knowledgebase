@@ -61,3 +61,8 @@ export function listLinks({ limit, offset }) {
   const query = new URLSearchParams({ scope: 'mine', limit: String(limit), offset: String(offset) })
   return request(`/links?${query}`)
 }
+
+// Returns the created link (status "pending").
+export function createLink({ url, title }) {
+  return request('/links', { method: 'POST', json: { url, title } })
+}
