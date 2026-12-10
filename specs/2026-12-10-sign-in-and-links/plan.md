@@ -9,7 +9,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 1.3 Commit: `Add Phase 7 and 8 sign-in and links list spec`
 
-## 2. Backend: JWT sign-in
+## 2. Backend: JWT sign-in ✅
 2.1 `requirements.txt`: `PyJWT>=2.10,<3`; install. `config.py`: `jwt_secret`, `jwt_expire_days`; `.env.example`; add a generated `JWT_SECRET` to the local `.env`
 
 2.2 `services/auth.py`: `create_access_token`, `read_user_id`

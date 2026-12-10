@@ -12,6 +12,8 @@ class Settings(BaseSettings):
 
     database_url: str
     cors_origins: str = "http://localhost:5173"
+    jwt_secret: str  # required: the API refuses to start without it
+    jwt_expire_days: int = 7
 
     @property
     def cors_origin_list(self) -> list[str]:

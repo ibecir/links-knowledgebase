@@ -3,7 +3,7 @@
 The branch can merge when **every** check below passes.
 
 ## A. Structure
-- [ ] Backend: `app/services/auth.py` exists; `grep -rn "X-User-Email\|x_user_email" app tests` finds nothing
+- [ ] Backend: `app/services/auth.py` exists; `grep -rn "X-User-Email\|x_user_email" app tests` finds only `test_old_email_header_is_not_accepted`
 - [ ] Backend: `requirements.txt` adds only PyJWT; `.env.example` lists `JWT_SECRET` and `JWT_EXPIRE_DAYS`; no new migration (`alembic check` is clean)
 - [ ] Frontend: `src/context/userStore.js`, `src/pages/SignIn.jsx`, `src/pages/Links.jsx`, `src/hooks/useLinks.js`, `src/components/LinkCard.jsx`, `src/components/StatusBadge.jsx` exist
 - [ ] Frontend: `package.json` adds only `zustand` and `react-router` as dependencies

@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
@@ -23,3 +24,11 @@ class UserRead(BaseModel):
     id: int
     email: str
     created_at: datetime
+
+
+class SessionResponse(BaseModel):
+    """What sign-in returns: the token to send as `Authorization: Bearer <token>`, and the user."""
+
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    user: UserRead
