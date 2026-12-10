@@ -16,7 +16,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 2.3 Commit: `Add createLink and a Modal component`
 
-## 3. LinkForm
+## 3. LinkForm ✅
 3.1 `components/LinkForm.jsx` with `prepareUrl` and `urlError`
 
 3.2 `LinkForm.test.jsx`
