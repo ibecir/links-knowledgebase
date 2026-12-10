@@ -9,7 +9,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 1.3 Commit: `Add Phase 10 edit and delete UI spec`
 
-## 2. API client and LinkForm edit mode
+## 2. API client and LinkForm edit mode ✅
 2.1 `api.js`: `updateLink`, `deleteLink`; tests in `api.test.js`
 
 2.2 `LinkForm`: optional `link` prop (pre-filled fields, **Save changes**, `updateLink`, no request when unchanged); tests
