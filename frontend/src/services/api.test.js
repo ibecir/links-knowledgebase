@@ -356,3 +356,55 @@ describe('share functions', () => {
     expect(fetchMock.mock.calls[0][1].method).toBe('DELETE')
   })
 })
+
+describe('identical GETs in flight share one request', () => {
+  it('sends one request for two identical concurrent GETs, and both get the result', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => jsonResponse(200, []))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const [a, b] = await Promise.all([listTeams(), listTeams()])
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(a).toEqual([])
+    expect(b).toEqual([])
+  })
+
+  it('sends a new request once the first one has finished', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => jsonResponse(200, []))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await listTeams()
+    await listTeams()
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('shares a failure too, and retries afterwards', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(500, { detail: 'Boom' }))
+      .mockResolvedValueOnce(jsonResponse(200, []))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const results = await Promise.allSettled([listTeams(), listTeams()])
+    expect(results.map((r) => r.status)).toEqual(['rejected', 'rejected'])
+
+    await expect(listTeams()).resolves.toEqual([])
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not share different paths, different users or writes', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => jsonResponse(200, {}))
+    vi.stubGlobal('fetch', fetchMock)
+
+    useUserStore.getState().signIn('tok-ana', { id: 1, email: 'ana@example.com' })
+    const first = listTeams()
+    const other = listShares(7)
+    const posts = [createTeam('A'), createTeam('A')]
+    useUserStore.getState().signIn('tok-bob', { id: 2, email: 'bob@example.com' })
+    const asBob = listTeams()
+    await Promise.all([first, other, asBob, ...posts])
+
+    expect(fetchMock).toHaveBeenCalledTimes(5)
+  })
+})

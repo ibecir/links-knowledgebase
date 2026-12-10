@@ -19,7 +19,20 @@ function errorMessage(body, status) {
   return `Request failed (${status})`
 }
 
-async function request(path, { json, headers, ...options } = {}) {
+// GETs in flight, keyed by token and path. An identical GET made while one is pending shares it,
+// so React's StrictMode (which mounts every component twice in development) sends one request.
+const pendingGets = new Map()
+
+function request(path, options = {}) {
+  if (options.method && options.method !== 'GET') return send(path, options)
+  const key = `${useUserStore.getState().token ?? ''} ${path}`
+  if (!pendingGets.has(key)) {
+    pendingGets.set(key, send(path, options).finally(() => pendingGets.delete(key)))
+  }
+  return pendingGets.get(key)
+}
+
+async function send(path, { json, headers, ...options } = {}) {
   const token = useUserStore.getState().token
   const allHeaders = { Accept: 'application/json', ...headers }
   if (token) allHeaders.Authorization = `Bearer ${token}`

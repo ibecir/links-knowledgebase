@@ -1,5 +1,8 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
+import App from './App'
 import { useUserStore } from './context/userStore'
 import { ANA, jsonResponse, mockFetch, renderApp, signInAs } from './test/utils'
 
@@ -107,5 +110,28 @@ describe('Header navigation', () => {
 
     expect(await screen.findByRole('heading', { name: 'Sign in with your email' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+  })
+})
+
+describe('StrictMode', () => {
+  it.each([
+    ['/', '/links?scope=mine'],
+    ['/shared', '/links?scope=shared'],
+    ['/teams', '/teams'],
+  ])('loads %s with one request', async (path, expected) => {
+    const fetchMock = mockFetch(() => jsonResponse(200, []))
+    signInAs()
+    render(
+      <StrictMode>
+        <MemoryRouter initialEntries={[path]}>
+          <App />
+        </MemoryRouter>
+      </StrictMode>,
+    )
+
+    await screen.findByText(/yet/)
+    const urls = fetchMock.mock.calls.map(([url]) => url)
+    expect(urls).toHaveLength(1)
+    expect(urls[0]).toContain(expected)
   })
 })
