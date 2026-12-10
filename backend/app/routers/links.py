@@ -7,7 +7,8 @@ from app.database import get_db
 from app.models import Link, User
 from app.routers.deps import get_current_user
 from app.schemas.link import LinkCreate, LinkRead, LinkUpdate
-from app.services.links import create_link, delete_link, get_own_link, list_own_links, update_link
+from app.services.access import Permission, at_least, get_link_with_permission
+from app.services.links import create_link, delete_link, list_own_links, update_link
 
 router = APIRouter(prefix="/links", tags=["links"])
 
@@ -34,36 +35,48 @@ def list_links(
     return list_own_links(db, user, limit, offset)
 
 
-NOT_FOUND = {404: {"description": "Link not found (or not yours)"}}
+NOT_FOUND = {404: {"description": "Link not found (or you have no access to it)"}}
+FORBIDDEN = {"edit": "You can only view this link", "owner": "Only the owner can delete this link"}
 
 
-def own_link_or_404(db: Session, user: User, link_id: int) -> Link:
-    link = get_own_link(db, user, link_id)
-    if link is None:
+def link_or_404(db: Session, user: User, link_id: int, needed: Permission = "view") -> tuple[Link, Permission]:
+    """The link and the caller's permission: 404 without access, 403 below `needed`."""
+    found = get_link_with_permission(db, user, link_id)
+    if found is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Link not found")
-    return link
+    if not at_least(found[1], needed):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, FORBIDDEN[needed])
+    return found
+
 
 
 @router.get("/{link_id}", response_model=LinkRead, responses=NOT_FOUND)
 def read_link(link_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Link:
-    """One of the current user's links."""
-    return own_link_or_404(db, user, link_id)
+    """A link the current user owns or that is shared with them."""
+    return link_or_404(db, user, link_id)[0]
 
 
-@router.patch("/{link_id}", response_model=LinkRead, responses=NOT_FOUND)
+@router.patch(
+    "/{link_id}", response_model=LinkRead, responses={**NOT_FOUND, 403: {"description": FORBIDDEN["edit"]}}
+)
 def edit_link(
     link_id: int,
     body: LinkUpdate,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Link:
-    """Change the URL and/or title. Fields left out are not changed; `title: null` clears it."""
-    link = own_link_or_404(db, user, link_id)
+    """Change the URL and/or title (`edit` or owner). Fields left out are not changed; `title: null` clears it."""
+    link, _ = link_or_404(db, user, link_id, needed="edit")
     return update_link(db, link, body.model_dump(exclude_unset=True))
 
 
-@router.delete("/{link_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND)
+@router.delete(
+    "/{link_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={**NOT_FOUND, 403: {"description": FORBIDDEN["owner"]}},
+)
 def remove_link(link_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Response:
-    """Delete one of the current user's links."""
-    delete_link(db, own_link_or_404(db, user, link_id))
+    """Delete a link. Owner only."""
+    link, _ = link_or_404(db, user, link_id, needed="owner")
+    delete_link(db, link)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

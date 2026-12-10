@@ -56,20 +56,6 @@ def list_own_links(db: Session, owner: User, limit: int, offset: int) -> list[Li
     return list(db.scalars(query))
 
 
-# PostgreSQL `integer` ids run from 1 to 2**31 - 1; a larger number would make the query fail.
-MAX_LINK_ID = 2**31 - 1
-
-
-def get_own_link(db: Session, owner: User, link_id: int) -> Link | None:
-    """The link if it exists and belongs to `owner`, otherwise None.
-
-    Phase 16 replaces this owner-only check with services/access.py.
-    """
-    if not 1 <= link_id <= MAX_LINK_ID:
-        return None
-    return db.scalar(select(Link).where(Link.id == link_id, Link.owner_id == owner.id))
-
-
 def update_link(db: Session, link: Link, changes: dict) -> Link:
     """Apply already validated `url` and/or `title` changes."""
     for field in ("url", "title"):
