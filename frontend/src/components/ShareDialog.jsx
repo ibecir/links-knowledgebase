@@ -79,7 +79,14 @@ function ShareForm({ link, teams, onShared }) {
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
   const id = useId()
+  const emailRef = useRef(null)
   const noTeams = kind === 'team' && teams.length === 0
+
+  // The form mounts once the shares have loaded: start typing the email right away (D3).
+  // Only on mount, so switching back to Person with the arrow keys does not move focus.
+  useEffect(() => {
+    emailRef.current?.focus()
+  }, [])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -139,6 +146,7 @@ function ShareForm({ link, teams, onShared }) {
               Email
             </label>
             <input
+              ref={emailRef}
               id={`${id}-email`}
               type="email"
               inputMode="email"

@@ -43,6 +43,18 @@ describe('ShareDialog', () => {
     expect(within(list()).getByText('bob@example.com')).toHaveClass('break-all')
   })
 
+  it('focuses the email field once the shares have loaded, but not when switching back to Person', async () => {
+    api()
+    render(<ShareDialog link={link} onClose={vi.fn()} />)
+
+    expect(await screen.findByLabelText('Email')).toHaveFocus()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Team' }))
+    screen.getByRole('radio', { name: 'Person' }).focus()
+    fireEvent.click(screen.getByRole('radio', { name: 'Person' }))
+    expect(screen.getByRole('radio', { name: 'Person' })).toHaveFocus()
+  })
+
   it('says "Not shared yet." when there are no shares', async () => {
     api({ shares: [] })
     render(<ShareDialog link={link} onClose={vi.fn()} />)
