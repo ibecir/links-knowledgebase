@@ -10,7 +10,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 1.3 Commit: `Add Phases 11-12 teams API spec`
 
 ## 2. Models and migration (Phase 11)
-2.1 `models/team.py`: `Team` and `TeamMember`; `Team.members` (users, by email, view-only) and `User.teams`
+2.1 `models/team.py`: `Team` and `TeamMember`; `Team.members` (users, by email, view-only)
 
 2.2 Alembic migration for `teams` and `team_members`; check `upgrade` → `downgrade` → `upgrade` and `alembic check`
 
