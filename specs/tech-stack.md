@@ -13,6 +13,8 @@ The core stack is **non-negotiable**. Changing anything in this file requires an
 | Database        | PostgreSQL 17, local install (no Docker) |
 | Frontend        | React 18+ with Vite (JavaScript)         |
 | State           | Zustand (user state only)                |
+| Routing         | React Router v7 (`react-router`)         |
+| Auth token      | JWT (HS256) with PyJWT, email-only sign-in |
 | Styling         | Tailwind CSS 4 with a warm Google palette |
 | Backend tests   | Pytest + FastAPI `TestClient`            |
 | Frontend tests  | Vitest + React Testing Library           |
@@ -42,14 +44,14 @@ backend/
 ### Rules
 
 - **JSON only.** Every response, including errors, is JSON.
-- **Errors.** Use meaningful status codes: `200`, `201`, `204`, `400`, `404`, `422`, `500`. Errors have a consistent shape: `{"detail": "<message>"}`.
+- **Errors.** Use meaningful status codes: `200`, `201`, `204`, `400`, `401`, `404`, `422`, `500`. Errors have a consistent shape: `{"detail": "<message>"}`.
 - **Pydantic** for every request body and response (`response_model` on each route).
 - **SQLAlchemy** for all DB access. No raw SQL in routers.
 - **Alembic** owns the schema. No `Base.metadata.create_all()` in the app.
 - **CORS** middleware allows the frontend origin from config (`CORS_ORIGINS`).
 - **API prefix.** All routers are mounted under `/api` (e.g. `GET /api/health`, `POST /api/links`).
 - **Layering.** Routers stay thin and logic lives in `services/`. This is where the RAG client will be added later.
-- **Identity.** The user's email comes in the `X-User-Email` request header, read by one `get_current_user` dependency. A request without it gets `400`, and an invalid email gets `422`. An unknown valid email gets or creates the user. Emails are trimmed and stored lowercased, and are validated with one simple regex in `services/users.py` (no `email-validator` dependency).
+- **Identity.** Sign-in is email-only: `POST /api/session` with `{email}` gets or creates the user and returns a JWT (`access_token`, HS256, signed with `JWT_SECRET`, valid `JWT_EXPIRE_DAYS` = 7 days, `sub` = the user id). Every other request sends `Authorization: Bearer <token>`, read by one `get_current_user` dependency (`routers/deps.py`), which looks the user up. A missing, malformed, expired or wrongly signed token, or one for a user that no longer exists, gets `401` with `WWW-Authenticate: Bearer`. There is no refresh token and no server-side logout. The token is not a security boundary: anyone can sign in with any email (see `mission.md`). Emails are trimmed and stored lowercased, and are validated with one simple regex in `services/users.py` (no `email-validator` dependency).
 - **Access control.** All link permission checks go through one module, `services/access.py`, which returns `owner`, `edit`, `view` or none. A link the user cannot access gets `404` (so its existence is not revealed). An action above the user's permission gets `403`.
 - **Conflicts.** A duplicate team member or a duplicate share gets `409`.
 - **Links.** URLs are trimmed and then stored exactly as typed. They are valid when they are at most 2048 characters, contain no spaces, use `http` or `https` and have a host, checked with `urllib.parse` in `services/links.py` (no `HttpUrl`, which rewrites the URL). Titles are optional, trimmed, at most 500 characters, and a blank title becomes `null`.
@@ -97,8 +99,9 @@ frontend/
 
 ### Rules
 
-- **Zustand** for user state (the signed-in email), persisted to `localStorage`. Server data lives in hooks, not in a global store.
-- **One API file.** `src/services/api.js` is the only module that calls `fetch`. It adds `X-User-Email` and normalizes errors.
+- **Zustand** for user state (the JWT and the signed-in user), persisted to `localStorage`. Server data lives in hooks, not in a global store.
+- **One API file.** `src/services/api.js` is the only module that calls `fetch`. It adds `Authorization: Bearer <token>`, signs the user out on a `401`, and normalizes errors.
+- **Routing.** `react-router` with `/signin` and `/` (My links); signed-out users are redirected to `/signin`.
 - **Async states.** Every async operation shows a loading state and a readable error state.
 - **Mobile-first.** Write base styles for small screens and add `sm:`/`md:` breakpoints to scale up.
 - **Minimal UI.** No component library, no animations beyond simple transitions.
@@ -134,7 +137,7 @@ The status badges are `pending` in yellow, `processing` in blue, `ready` in gree
 
 ## Explicitly not used
 
-- Password auth, OAuth, JWT
+- Password auth, OAuth, refresh tokens, email verification
 - Docker or Docker Compose for local development
 - Redux, MobX, React Query or any other state or data library beyond Zustand
 - UI component libraries (MUI, Chakra…)

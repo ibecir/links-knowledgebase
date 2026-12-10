@@ -13,7 +13,7 @@ Individuals and small groups, such as students, study groups, developers and res
 ## Users and identity
 
 - There is no password and no OAuth. A user identifies themselves with an **email address** only.
-- Signing in with an email gets the matching user or creates it. The email is kept in client state (Zustand, persisted to `localStorage`) and sent with every API request.
+- Signing in with an email gets the matching user or creates it and returns a token (a JWT, valid for 7 days). The token is kept in client state (Zustand, persisted to `localStorage`) and sent with every API request.
 - Any valid email can be named when sharing or adding a team member, even one that has never used the app. A user record is created automatically, and that person sees everything shared with them the first time they sign in.
 - This is a deliberate trade-off for simplicity. It is not a security boundary.
 
@@ -44,7 +44,7 @@ Individuals and small groups, such as students, study groups, developers and res
 3. **Explicit contracts.** The backend speaks JSON only, validates with Pydantic and returns meaningful HTTP status codes. The frontend talks to it through a single API service file.
 4. **Access is checked on the server.** Every link request is checked against ownership, direct shares and team shares. The UI only reflects what the server allows.
 5. **Ready for what comes next.** The link `status` field and a clean services layer let RAG ingestion and the MCP tool plug in later without a rewrite.
-6. **No over-engineering.** No auth system, no complex state libraries, no abstractions without a current need.
+6. **No over-engineering.** No auth system beyond the email-only token, no complex state libraries, no abstractions without a current need.
 
 ## Link lifecycle
 
