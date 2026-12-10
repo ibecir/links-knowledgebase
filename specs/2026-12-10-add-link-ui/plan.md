@@ -30,7 +30,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 4.3 Commit: `Add links from a modal on My links`
 
-## 5. README
+## 5. README ✅
 5.1 Frontend section: adding a link
 
 5.2 Commit: `Document adding links in README`
