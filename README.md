@@ -61,8 +61,11 @@ python3.13 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # edit DATABASE_URL if your Postgres user differs
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"   # paste the output as JWT_SECRET in .env
 alembic upgrade head        # create or update the tables
 ```
+
+The API does not start without `JWT_SECRET`: it signs the sign-in tokens.
 
 Run `alembic upgrade head` again whenever you pull changes that add migrations.
 
@@ -75,22 +78,29 @@ uvicorn app.main:app --reload
 - Health check: http://localhost:8000/api/health → `{"status": "ok", "database": "ok"}` (`503` if the database is down)
 - API docs: http://localhost:8000/docs
 - If port 8000 is taken, add `--port 8010` (or any free port).
-- Sign in: `POST /api/session` with `{"email": "ana@example.com"}` returns the user (`201` new, `200` existing). Other endpoints identify the user by the `X-User-Email` header, e.g. `GET /api/session/me`.
+- Sign in: `POST /api/session` with `{"email": "ana@example.com"}` returns `{"access_token", "token_type": "bearer", "user"}` (`201` for a new user, `200` for an existing one). Every other endpoint needs the token as `Authorization: Bearer <token>`; a missing, invalid or expired token gets `401`. Tokens last 7 days (`JWT_EXPIRE_DAYS`). Sign-in needs only an email, so the token is not a security boundary.
+
+```bash
+TOKEN=$(curl -s -X POST localhost:8000/api/session -H 'Content-Type: application/json' \
+     -d '{"email": "ana@example.com"}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+curl localhost:8000/api/session/me -H "Authorization: Bearer $TOKEN"
+```
+
 - Links: `POST /api/links` saves a link (it starts as `pending`; the URL must be `http(s)` with a host, `422` otherwise). `GET /api/links` lists your own links, newest first (`limit` default 50, max 100; `offset` default 0):
 
 ```bash
-curl -X POST localhost:8000/api/links -H 'X-User-Email: ana@example.com' \
+curl -X POST localhost:8000/api/links -H "Authorization: Bearer $TOKEN" \
      -H 'Content-Type: application/json' -d '{"url": "https://example.com", "title": "Example"}'
-curl 'localhost:8000/api/links?scope=mine&limit=20&offset=0' -H 'X-User-Email: ana@example.com'
+curl 'localhost:8000/api/links?scope=mine&limit=20&offset=0' -H "Authorization: Bearer $TOKEN"
 ```
 
 - One link (yours only; anyone else's gets `404`): `GET`, `PATCH` and `DELETE /api/links/{id}`. `PATCH` changes only the fields you send; `"title": null` clears the title. `DELETE` returns `204`.
 
 ```bash
-curl localhost:8000/api/links/1 -H 'X-User-Email: ana@example.com'
-curl -X PATCH localhost:8000/api/links/1 -H 'X-User-Email: ana@example.com' \
+curl localhost:8000/api/links/1 -H "Authorization: Bearer $TOKEN"
+curl -X PATCH localhost:8000/api/links/1 -H "Authorization: Bearer $TOKEN" \
      -H 'Content-Type: application/json' -d '{"title": "New title"}'
-curl -X DELETE localhost:8000/api/links/1 -H 'X-User-Email: ana@example.com'
+curl -X DELETE localhost:8000/api/links/1 -H "Authorization: Bearer $TOKEN"
 ```
 
 Run the tests (from `backend/`, with the venv active):
@@ -129,7 +139,9 @@ Run the app (from `frontend/`, with the backend running):
 npm run dev
 ```
 
-- Open http://localhost:5173. The status card shows "API connected" when the backend is up, and "API unreachable" with a Retry button when it is not.
+- Open http://localhost:5173. Signed out, you land on `/signin`: enter any email to sign in (a new email creates a user). The status card below the form shows "API connected" when the backend is up, and "API unreachable" with a Retry button when it is not.
+- After signing in, `/` shows **My links**, newest first, 20 at a time with a **Load more** button. The header shows your email and a **Switch user** button.
+- The token and user are kept in `localStorage`, so a reload keeps you signed in. When the token expires (or the database was reset), the app goes back to the sign-in page.
 - If the backend runs on another port, change `VITE_API_URL` in `.env` and restart `npm run dev`.
 
 Run the tests (they mock the API, so no backend is needed):

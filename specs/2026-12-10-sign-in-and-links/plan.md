@@ -53,7 +53,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 5.5 Commit: `Add the My links list with load more`
 
-## 6. README
+## 6. README ✅
 6.1 Backend: `JWT_SECRET`, the token flow, `curl` with `Authorization`. Frontend: the routes and how to sign in
 
 6.2 Commit: `Document JWT sign-in and the links page in README`
