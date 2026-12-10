@@ -253,3 +253,121 @@ describe('Adding a link from My links', () => {
     expect(screen.queryByText('No links yet.')).not.toBeInTheDocument()
   })
 })
+
+describe('Editing and deleting links', () => {
+  function api(handlers = {}) {
+    const existing = makeLinks(3)
+    return mockFetch((url, options) => {
+      const method = options.method ?? 'GET'
+      if (method === 'GET') return jsonResponse(200, existing)
+      return handlers[method](url, options)
+    })
+  }
+
+  async function renderList() {
+    signInAs()
+    renderApp('/')
+    await screen.findByRole('link', { name: 'Link 0' })
+  }
+
+  const openDialog = () => document.querySelector('dialog[open]')
+  const cardNames = () => screen.getAllByRole('article').map((card) => within(card).getAllByRole('link')[0].textContent)
+
+  it('edits a link in place', async () => {
+    const fetchMock = api({
+      PATCH: (url, options) => jsonResponse(200, { ...makeLinks(3)[1], ...JSON.parse(options.body), title: 'Renamed' }),
+    })
+    await renderList()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Link 1' }))
+    const modal = screen.getByRole('dialog', { name: 'Edit link' })
+    expect(within(modal).getByLabelText(/Title/)).toHaveValue('Link 1')
+
+    fireEvent.change(within(modal).getByLabelText(/Title/), { target: { value: 'Renamed' } })
+    fireEvent.click(within(modal).getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => expect(openDialog()).toBeNull())
+    expect(cardNames()).toEqual(['Link 0', 'Renamed', 'Link 2'])
+    const patch = fetchMock.mock.calls.find(([, o]) => o.method === 'PATCH')
+    expect(patch[0]).toBe(`http://api.test/api/links/${makeLinks(3)[1].id}`)
+  })
+
+  it('keeps the edit modal open with the API error', async () => {
+    api({ PATCH: () => jsonResponse(404, { detail: 'Link not found' }) })
+    await renderList()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Link 0' }))
+    const modal = screen.getByRole('dialog', { name: 'Edit link' })
+    fireEvent.change(within(modal).getByLabelText(/Title/), { target: { value: 'New' } })
+    fireEvent.click(within(modal).getByRole('button', { name: 'Save changes' }))
+
+    expect(await within(modal).findByRole('alert')).toHaveTextContent('Link not found')
+    expect(modal).toHaveAttribute('open')
+    expect(cardNames()).toEqual(['Link 0', 'Link 1', 'Link 2'])
+  })
+
+  it('asks before deleting, and Cancel keeps the link', async () => {
+    const fetchMock = api({ DELETE: () => new Response(null, { status: 204 }) })
+    await renderList()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Link 1' }))
+    const modal = screen.getByRole('dialog', { name: 'Delete this link?' })
+    expect(within(modal).getByText('Link 1')).toBeInTheDocument()
+    expect(within(modal).getByText('This cannot be undone.')).toBeInTheDocument()
+
+    fireEvent.click(within(modal).getByRole('button', { name: 'Cancel' }))
+
+    expect(openDialog()).toBeNull()
+    expect(cardNames()).toHaveLength(3)
+    expect(fetchMock.mock.calls.some(([, o]) => o.method === 'DELETE')).toBe(false)
+  })
+
+  it('deletes after confirming, showing Deleting… meanwhile', async () => {
+    let finish
+    const fetchMock = api({ DELETE: () => new Promise((resolve) => (finish = resolve)) })
+    await renderList()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Link 1' }))
+    const modal = screen.getByRole('dialog', { name: 'Delete this link?' })
+    fireEvent.click(within(modal).getByRole('button', { name: 'Delete' }))
+
+    expect(within(modal).getByRole('button', { name: 'Deleting…' })).toBeDisabled()
+    expect(within(modal).getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    modal.dispatchEvent(new Event('cancel', { cancelable: true }))
+    expect(modal).toHaveAttribute('open')
+
+    finish(new Response(null, { status: 204 }))
+    await waitFor(() => expect(openDialog()).toBeNull())
+    expect(cardNames()).toEqual(['Link 0', 'Link 2'])
+    const del = fetchMock.mock.calls.find(([, o]) => o.method === 'DELETE')
+    expect(del[0]).toBe(`http://api.test/api/links/${makeLinks(3)[1].id}`)
+  })
+
+  it('treats a 404 on delete as already deleted', async () => {
+    api({ DELETE: () => jsonResponse(404, { detail: 'Link not found' }) })
+    await renderList()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Link 2' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete this link?' })).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() => expect(openDialog()).toBeNull())
+    expect(cardNames()).toEqual(['Link 0', 'Link 1'])
+  })
+
+  it('shows other delete errors in the modal and keeps the link', async () => {
+    api({
+      DELETE: () => {
+        throw new TypeError('Failed to fetch')
+      },
+    })
+    await renderList()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Link 0' }))
+    const modal = screen.getByRole('dialog', { name: 'Delete this link?' })
+    fireEvent.click(within(modal).getByRole('button', { name: 'Delete' }))
+
+    expect(await within(modal).findByRole('alert')).toHaveTextContent('Cannot reach the API. Is the backend running?')
+    expect(within(modal).getByRole('button', { name: 'Delete' })).toBeEnabled()
+    expect(cardNames()).toHaveLength(3)
+  })
+})

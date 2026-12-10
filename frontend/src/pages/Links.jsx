@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DeleteLinkConfirm from '../components/DeleteLinkConfirm'
 import LinkCard from '../components/LinkCard'
 import LinkForm from '../components/LinkForm'
 import Modal from '../components/Modal'
@@ -12,18 +13,30 @@ function Panel({ children }) {
 }
 
 export default function Links() {
-  const { links, status, error, hasMore, loadingMore, loadMoreError, retry, loadMore, addLink } = useLinks()
-  const [adding, setAdding] = useState(false)
-  const [saving, setSaving] = useState(false)
+  const { links, status, error, hasMore, loadingMore, loadMoreError, retry, loadMore, addLink, replaceLink, removeLink } =
+    useLinks()
+  // Which modal is open: null, { type: 'add' }, { type: 'edit', link } or { type: 'delete', link }.
+  const [dialog, setDialog] = useState(null)
+  const [busy, setBusy] = useState(false)
 
-  const openForm = () => setAdding(true)
-  // Escape, the backdrop and Cancel do nothing while a save is in flight.
-  const closeForm = () => {
-    if (!saving) setAdding(false)
+  const openForm = () => setDialog({ type: 'add' })
+  const openEdit = (link) => setDialog({ type: 'edit', link })
+  const openDelete = (link) => setDialog({ type: 'delete', link })
+  // Escape, the backdrop and Cancel do nothing while a request is in flight.
+  const closeDialog = () => {
+    if (!busy) setDialog(null)
   }
-  function handleSaved(link) {
+  function handleAdded(link) {
     addLink(link)
-    setAdding(false)
+    setDialog(null)
+  }
+  function handleEdited(link) {
+    replaceLink(link)
+    setDialog(null)
+  }
+  function handleDeleted(id) {
+    removeLink(id)
+    setDialog(null)
   }
 
   return (
@@ -35,8 +48,16 @@ export default function Links() {
         </button>
       </div>
 
-      <Modal open={adding} onClose={closeForm} title="Add a link">
-        <LinkForm onSaved={handleSaved} onCancel={closeForm} onSavingChange={setSaving} />
+      <Modal open={dialog?.type === 'add'} onClose={closeDialog} title="Add a link">
+        <LinkForm onSaved={handleAdded} onCancel={closeDialog} onSavingChange={setBusy} />
+      </Modal>
+
+      <Modal open={dialog?.type === 'edit'} onClose={closeDialog} title="Edit link">
+        <LinkForm link={dialog?.link} onSaved={handleEdited} onCancel={closeDialog} onSavingChange={setBusy} />
+      </Modal>
+
+      <Modal open={dialog?.type === 'delete'} onClose={closeDialog} title="Delete this link?">
+        <DeleteLinkConfirm link={dialog?.link} onDeleted={handleDeleted} onCancel={closeDialog} onBusyChange={setBusy} />
       </Modal>
 
       {status === 'loading' && (
@@ -80,7 +101,7 @@ export default function Links() {
           <ul className="flex flex-col gap-3">
             {links.map((link) => (
               <li key={link.id}>
-                <LinkCard link={link} />
+                <LinkCard link={link} onEdit={openEdit} onDelete={openDelete} />
               </li>
             ))}
           </ul>

@@ -16,7 +16,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 2.3 Commit: `Add updateLink, deleteLink and an edit mode for LinkForm`
 
-## 3. Edit and delete on My links
+## 3. Edit and delete on My links ✅
 3.1 `LinkCard`: Edit and Delete buttons (`onEdit`, `onDelete`)
 
 3.2 `components/DeleteLinkConfirm.jsx`: the confirmation body with its own deleting and error states

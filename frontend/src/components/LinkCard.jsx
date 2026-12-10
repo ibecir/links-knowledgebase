@@ -10,8 +10,13 @@ function hostOf(url) {
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 
-export default function LinkCard({ link }) {
+const action =
+  'rounded-md px-2 py-1 text-sm font-medium text-muted transition-colors hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+
+// onEdit / onDelete are optional: the buttons only show when they are given.
+export default function LinkCard({ link, onEdit, onDelete }) {
   const created = new Date(link.created_at)
+  const name = link.title || link.url
 
   return (
     <article className="rounded-xl border border-muted/30 bg-surface p-4 shadow-sm sm:p-5">
@@ -22,7 +27,7 @@ export default function LinkCard({ link }) {
           rel="noopener noreferrer"
           className="min-w-0 break-words font-medium text-info hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         >
-          {link.title || link.url}
+          {name}
         </a>
         <div className="shrink-0">
           <StatusBadge status={link.status} />
@@ -34,6 +39,21 @@ export default function LinkCard({ link }) {
         <span aria-hidden="true">·</span>
         <time dateTime={link.created_at}>{dateFormat.format(created)}</time>
       </p>
+
+      {(onEdit || onDelete) && (
+        <div className="mt-2 flex justify-end gap-1">
+          {onEdit && (
+            <button type="button" onClick={() => onEdit(link)} aria-label={`Edit ${name}`} className={action}>
+              Edit
+            </button>
+          )}
+          {onDelete && (
+            <button type="button" onClick={() => onDelete(link)} aria-label={`Delete ${name}`} className={action}>
+              Delete
+            </button>
+          )}
+        </div>
+      )}
     </article>
   )
 }
