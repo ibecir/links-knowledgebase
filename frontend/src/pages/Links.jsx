@@ -1,4 +1,7 @@
+import { useState } from 'react'
 import LinkCard from '../components/LinkCard'
+import LinkForm from '../components/LinkForm'
+import Modal from '../components/Modal'
 import { useLinks } from '../hooks/useLinks'
 
 const button =
@@ -9,11 +12,32 @@ function Panel({ children }) {
 }
 
 export default function Links() {
-  const { links, status, error, hasMore, loadingMore, loadMoreError, retry, loadMore } = useLinks()
+  const { links, status, error, hasMore, loadingMore, loadMoreError, retry, loadMore, addLink } = useLinks()
+  const [adding, setAdding] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  const openForm = () => setAdding(true)
+  // Escape, the backdrop and Cancel do nothing while a save is in flight.
+  const closeForm = () => {
+    if (!saving) setAdding(false)
+  }
+  function handleSaved(link) {
+    addLink(link)
+    setAdding(false)
+  }
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold sm:text-xl">My links</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold sm:text-xl">My links</h2>
+        <button type="button" onClick={openForm} className={`${button} bg-primary text-surface hover:opacity-90`}>
+          Add link
+        </button>
+      </div>
+
+      <Modal open={adding} onClose={closeForm} title="Add a link">
+        <LinkForm onSaved={handleSaved} onCancel={closeForm} onSavingChange={setSaving} />
+      </Modal>
 
       {status === 'loading' && (
         <Panel>
@@ -41,6 +65,13 @@ export default function Links() {
         <Panel>
           <p className="font-medium">No links yet.</p>
           <p className="mt-1 text-sm text-muted">Links you save will appear here.</p>
+          <button
+            type="button"
+            onClick={openForm}
+            className={`${button} mt-4 border border-muted/40 bg-surface hover:border-primary hover:text-primary`}
+          >
+            Add your first link
+          </button>
         </Panel>
       )}
 

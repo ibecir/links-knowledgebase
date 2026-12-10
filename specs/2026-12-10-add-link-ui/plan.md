@@ -23,7 +23,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 3.3 Commit: `Add LinkForm with client-side URL checks`
 
-## 4. Add link on My links
+## 4. Add link on My links ✅
 4.1 `useLinks.addLink`; `pages/Links.jsx`: the Add link button, the modal, the empty-state button
 
 4.2 More cases in `pages/Links.test.jsx`

@@ -57,5 +57,10 @@ export function useLinks() {
     }
   }, [busy, offset])
 
-  return { ...state, retry: load, loadMore }
+  // A link the user just created goes to the top (the API lists newest first, too).
+  const addLink = useCallback((link) => {
+    setState((s) => (s.status === 'ready' ? { ...s, links: [link, ...s.links] } : s))
+  }, [])
+
+  return { ...state, retry: load, loadMore, addLink }
 }
