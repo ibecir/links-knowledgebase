@@ -29,7 +29,7 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 - `POST /api/session` with `{email}` gets or creates the user and returns it (`201` new, `200` existing, `422` on an invalid email)
 - A `get_current_user` dependency reads `X-User-Email` (`400` when it is missing), used by `GET /api/session/me`
 
-### Phase 4: Link model
+### Phase 4: Link model ✅
 - `Link` model: `id`, `url`, `title` (optional), `status` (default `pending`), `owner_id` → users, `created_at`, `updated_at`
 - Migration applied
 
