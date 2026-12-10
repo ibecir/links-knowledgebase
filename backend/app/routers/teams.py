@@ -1,9 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
-from app.database import get_db
 from app.models import Team, User
-from app.routers.deps import get_current_user
+from app.routers.deps import CurrentUser, DbSession
 from app.schemas.team import MemberAdd, MemberRead, TeamCreate, TeamRead, TeamRename
 from app.services.teams import (
     AlreadyMember,
@@ -28,7 +27,7 @@ NAME_TAKEN = "You already have a team with this name"
     status_code=status.HTTP_201_CREATED,
     responses={409: {"description": NAME_TAKEN}},
 )
-def add_team(body: TeamCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Team:
+def add_team(body: TeamCreate, user: CurrentUser, db: DbSession) -> Team:
     """Create a team. The current user owns it and is its first member."""
     try:
         return create_team(db, user, body.name)
@@ -37,7 +36,7 @@ def add_team(body: TeamCreate, user: User = Depends(get_current_user), db: Sessi
 
 
 @router.get("", response_model=list[TeamRead])
-def list_teams(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[Team]:
+def list_teams(user: CurrentUser, db: DbSession) -> list[Team]:
     """The teams the current user belongs to (owned or not), newest first. Not paged."""
     return list_user_teams(db, user)
 
@@ -69,8 +68,8 @@ def forbidden() -> HTTPException:
 def edit_team(
     team_id: int,
     body: TeamRename,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    user: CurrentUser,
+    db: DbSession,
 ) -> Team:
     """Rename a team. Owner only."""
     team = owned_team_or_403(db, user, team_id)
@@ -81,7 +80,7 @@ def edit_team(
 
 
 @router.delete("/{team_id}", status_code=status.HTTP_204_NO_CONTENT, responses=OWNER_ONLY)
-def remove_team(team_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Response:
+def remove_team(team_id: int, user: CurrentUser, db: DbSession) -> Response:
     """Delete a team and its memberships. Owner only."""
     delete_team(db, owned_team_or_403(db, user, team_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -96,8 +95,8 @@ def remove_team(team_id: int, user: User = Depends(get_current_user), db: Sessio
 def add_team_member(
     team_id: int,
     body: MemberAdd,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    user: CurrentUser,
+    db: DbSession,
 ) -> User:
     """Add a member by email. Owner only. A user who has never signed in is created."""
     team = owned_team_or_403(db, user, team_id)
@@ -119,8 +118,8 @@ def add_team_member(
 def remove_team_member(
     team_id: int,
     user_id: int,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    user: CurrentUser,
+    db: DbSession,
 ) -> Response:
     """Remove a member. The owner can remove anyone else; a member can remove only themselves (leave)."""
     team = member_team_or_404(db, user, team_id)

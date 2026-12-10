@@ -1,12 +1,11 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.orm import Session
 
-from app.database import get_db
 from app.models import Link, User
-from app.routers.deps import get_current_user
+from app.routers.deps import CurrentUser, DbSession
 from app.schemas.link import LinkCreate, LinkRead, LinkUpdate
 from app.services.access import Permission, at_least, get_link_with_permission, permissions_for
 from app.services.links import create_link, delete_link, list_links, update_link
@@ -18,8 +17,8 @@ router = APIRouter(prefix="/links", tags=["links"])
 @router.post("", response_model=LinkRead, status_code=status.HTTP_201_CREATED)
 def add_link(
     body: LinkCreate,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    user: CurrentUser,
+    db: DbSession,
 ) -> LinkRead:
     """Save a link for the current user. It always starts as `pending`."""
     return LinkRead.of(create_link(db, user, body.url, body.title), "owner")
@@ -31,12 +30,12 @@ def bad_query(field: str, message: str) -> RequestValidationError:
 
 @router.get("", response_model=list[LinkRead], responses={404: {"description": "Team not found (scope=team)"}})
 def read_links(
+    user: CurrentUser,
+    db: DbSession,
     scope: Literal["mine", "shared", "team"] = "mine",
     team_id: int | None = None,
-    limit: int = Query(50, ge=1, le=100),
-    offset: int = Query(0, ge=0),
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[LinkRead]:
     """Links newest first. `mine`: your own; `shared`: other people's links shared with you,
     directly or through a team; `team` (with `team_id`, members only): every link shared with that team."""
@@ -70,7 +69,7 @@ def link_or_404(
 
 
 @router.get("/{link_id}", response_model=LinkRead, responses=NOT_FOUND)
-def read_link(link_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> LinkRead:
+def read_link(link_id: int, user: CurrentUser, db: DbSession) -> LinkRead:
     """A link the current user owns or that is shared with them."""
     return LinkRead.of(*link_or_404(db, user, link_id))
 
@@ -81,8 +80,8 @@ def read_link(link_id: int, user: User = Depends(get_current_user), db: Session 
 def edit_link(
     link_id: int,
     body: LinkUpdate,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    user: CurrentUser,
+    db: DbSession,
 ) -> LinkRead:
     """Change the URL and/or title (`edit` or owner). Fields left out are not changed; `title: null` clears it."""
     link, permission = link_or_404(db, user, link_id, needed="edit")
@@ -94,7 +93,7 @@ def edit_link(
     status_code=status.HTTP_204_NO_CONTENT,
     responses={**NOT_FOUND, 403: {"description": FORBIDDEN["owner"]}},
 )
-def remove_link(link_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Response:
+def remove_link(link_id: int, user: CurrentUser, db: DbSession) -> Response:
     """Delete a link. Owner only."""
     link, _ = link_or_404(db, user, link_id, needed="owner")
     delete_link(db, link)

@@ -1,7 +1,6 @@
-from fastapi import APIRouter, Depends, Response, status
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Response, status
 
-from app.database import get_db
+from app.routers.deps import DbSession
 from app.schemas.health import HealthResponse
 from app.services.health import database_is_up
 
@@ -13,7 +12,7 @@ router = APIRouter(tags=["health"])
     response_model=HealthResponse,
     responses={503: {"model": HealthResponse, "description": "Database unavailable"}},
 )
-def health(response: Response, db: Session = Depends(get_db)) -> HealthResponse:
+def health(response: Response, db: DbSession) -> HealthResponse:
     if database_is_up(db):
         return HealthResponse(status="ok", database="ok")
     response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
