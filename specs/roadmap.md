@@ -105,8 +105,8 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 - Phases 14–18 ship on one branch and one PR
 
 ### Phase 19: v1 polish and run instructions
-- Responsive check on a phone and a desktop, empty-state copy, focus styles
-- The README covers the full setup: DB → migrations → backend → frontend → tests, plus a short demo script with two emails and one team
+- Responsive check on a phone and a desktop, empty-state copy, focus styles; fix what it finds (full email in the phone header, wrapping long names, larger tap targets, Share dialog focus)
+- The README covers the full setup in a Quick start: DB → migrations → backend → frontend → tests, plus a short demo script with two emails and one team
 
 ## Knowledge base (RAG)
 
