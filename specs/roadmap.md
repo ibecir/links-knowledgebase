@@ -33,7 +33,7 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 - `Link` model: `id`, `url`, `title` (optional), `status` (default `pending`), `owner_id` → users, `created_at`, `updated_at`
 - Migration applied
 
-### Phase 5: Create and list own links (API)
+### Phase 5: Create and list own links (API) ✅
 - `POST /api/links` returns `201` with status `pending`
 - `GET /api/links?scope=mine` lists the current user's own links, newest first (`scope` defaults to `mine`; `limit`/`offset` paging)
 - URL validation (`422` on a bad URL)
