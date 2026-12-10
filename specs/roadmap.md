@@ -38,7 +38,7 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 - `GET /api/links?scope=mine` lists the current user's own links, newest first (`scope` defaults to `mine`; `limit`/`offset` paging)
 - URL validation (`422` on a bad URL)
 
-### Phase 6: Read, update and delete own links (API)
+### Phase 6: Read, update and delete own links (API) ✅
 - `GET /api/links/{id}`, `PATCH /api/links/{id}` (partial: `url` and/or `title`; `{}` is `422`; `title: null` clears it), `DELETE /api/links/{id}` (`204`)
 - `404` for a missing link or one the user cannot access
 - Tests for each endpoint
