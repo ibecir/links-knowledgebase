@@ -26,7 +26,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 4.2 Commit: `Add tests for creating and listing links`
 
-## 5. README
+## 5. README ✅
 5.1 Backend section: example `curl` requests for `POST /api/links` and `GET /api/links`
 
 5.2 Commit: `Document the links endpoints in README`
