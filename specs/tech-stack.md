@@ -105,6 +105,8 @@ frontend/
 - **Async states.** Every async operation shows a loading state and a readable error state.
 - **Mobile-first.** Write base styles for small screens and add `sm:`/`md:` breakpoints to scale up.
 - **Minimal UI.** No component library, no animations beyond simple transitions.
+- **Dialogs.** Modals use the native `<dialog>` element (`showModal()`) through one `components/Modal.jsx`, which gives focus trapping, Escape and an inert background without a library.
+- **Link form.** A URL typed without a scheme gets `https://` added before it is checked; the client-side check mirrors the API rule, and the API stays the authority.
 
 ### `.env.example`
 
