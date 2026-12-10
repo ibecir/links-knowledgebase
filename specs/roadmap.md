@@ -45,17 +45,17 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 
 ## Core UI
 
-### Phase 7: Email sign-in
+### Phase 7: Email sign-in ✅
 - `POST /api/session` returns a JWT; every request sends `Authorization: Bearer <token>` instead of `X-User-Email` (`401` when it is missing, invalid or expired)
 - Zustand `userStore` (token and user) persisted to `localStorage`; `react-router` with `/signin` and `/`
 - A "Sign in with your email" page and a "Switch user" action; `api.js` sends the token and signs out on `401`
 
-### Phase 8: My links list UI
+### Phase 8: My links list UI ✅
 - A `useLinks` hook with loading, error and empty states
 - A mobile-first list of `LinkCard`s with a `StatusBadge`
 
 ### Phase 9: Add link UI
-- A `LinkForm` with client-side URL validation; the new link appears as `pending`
+- An "Add link" button opens a `LinkForm` in a modal, with client-side URL validation (`https://` is added when there is no scheme); the new link appears at the top as `pending`
 
 ### Phase 10: Edit and delete UI
 - Inline edit of the title or URL, and delete with confirmation
