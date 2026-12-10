@@ -21,7 +21,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 3.2 Commit: `Add create and list links endpoints`
 
-## 4. Tests
+## 4. Tests ✅
 4.1 `tests/test_links_create.py` and `tests/test_links_list.py`: the cases in requirements §7
 
 4.2 Commit: `Add tests for creating and listing links`
