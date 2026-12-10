@@ -1,9 +1,10 @@
 from urllib.parse import urlsplit
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from app.models import Link, User
+from app.models import Link, LinkShare, User
+from app.services.access import shares_reaching
 
 MAX_URL_LENGTH = 2048
 MAX_TITLE_LENGTH = 500
@@ -44,15 +45,26 @@ def create_link(db: Session, owner: User, url: str, title: str | None) -> Link:
     return link
 
 
-def list_own_links(db: Session, owner: User, limit: int, offset: int) -> list[Link]:
-    """The owner's links, newest first."""
-    query = (
-        select(Link)
-        .where(Link.owner_id == owner.id)
-        .order_by(Link.created_at.desc(), Link.id.desc())
-        .limit(limit)
-        .offset(offset)
-    )
+def list_links(
+    db: Session, user: User, scope: str, limit: int, offset: int, team_id: int | None = None
+) -> list[Link]:
+    """One page of links, newest first, with their owners loaded.
+
+    - `mine`: the user's own links
+    - `shared`: other people's links shared with the user, directly or through any team
+    - `team`: every link shared with `team_id` (the caller must already be checked as a member)
+    """
+    query = select(Link).options(selectinload(Link.owner))
+    if scope == "mine":
+        query = query.where(Link.owner_id == user.id)
+    elif scope == "shared":
+        reaching = select(LinkShare.link_id).where(shares_reaching(user))
+        query = query.where(Link.owner_id != user.id, Link.id.in_(reaching))
+    elif scope == "team":
+        query = query.where(Link.id.in_(select(LinkShare.link_id).where(LinkShare.team_id == team_id)))
+    else:
+        raise ValueError(f"Unknown scope: {scope}")
+    query = query.order_by(Link.created_at.desc(), Link.id.desc()).limit(limit).offset(offset)
     return list(db.scalars(query))
 
 

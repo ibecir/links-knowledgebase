@@ -1,6 +1,10 @@
 from datetime import datetime
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+
+if TYPE_CHECKING:
+    from app.models import Link
 
 from app.services.links import MAX_TITLE_LENGTH, is_valid_url, normalize_title, normalize_url
 
@@ -60,6 +64,8 @@ class LinkUpdate(BaseModel):
 
 
 class LinkRead(BaseModel):
+    """A link as the caller sees it: with its owner's email and the caller's permission."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -67,5 +73,21 @@ class LinkRead(BaseModel):
     title: str | None
     status: str
     owner_id: int
+    owner_email: str
+    permission: Literal["owner", "edit", "view"]
     created_at: datetime
     updated_at: datetime
+
+    @classmethod
+    def of(cls, link: "Link", permission: str) -> "LinkRead":
+        return cls(
+            id=link.id,
+            url=link.url,
+            title=link.title,
+            status=link.status,
+            owner_id=link.owner_id,
+            owner_email=link.owner.email,
+            permission=permission,
+            created_at=link.created_at,
+            updated_at=link.updated_at,
+        )
