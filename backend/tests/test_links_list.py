@@ -87,7 +87,7 @@ def test_default_limit_is_50(client, db, ana):
 
 @pytest.mark.parametrize(
     "query",
-    ["scope=shared", "scope=team", "scope=", "limit=0", "limit=101", "limit=x", "offset=-1"],
+    ["scope=all", "scope=team", "scope=mine&team_id=1", "scope=shared&team_id=1", "scope=team&team_id=x", "scope=", "limit=0", "limit=101", "limit=x", "offset=-1"],
 )
 def test_bad_query_params_are_rejected(client, query, ana):
     response = client.get(f"/api/links?{query}", headers=ana)

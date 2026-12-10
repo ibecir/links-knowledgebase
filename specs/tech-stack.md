@@ -52,12 +52,13 @@ backend/
 - **API prefix.** All routers are mounted under `/api` (e.g. `GET /api/health`, `POST /api/links`).
 - **Layering.** Routers stay thin and logic lives in `services/`. This is where the RAG client will be added later.
 - **Identity.** Sign-in is email-only: `POST /api/session` with `{email}` gets or creates the user and returns a JWT (`access_token`, HS256, signed with `JWT_SECRET`, valid `JWT_EXPIRE_DAYS` = 7 days, `sub` = the user id). Every other request sends `Authorization: Bearer <token>`, read by one `get_current_user` dependency (`routers/deps.py`), which looks the user up. A missing, malformed, expired or wrongly signed token, or one for a user that no longer exists, gets `401` with `WWW-Authenticate: Bearer`. There is no refresh token and no server-side logout. The token is not a security boundary: anyone can sign in with any email (see `mission.md`). Emails are trimmed and stored lowercased, and are validated with one simple regex in `services/users.py` (no `email-validator` dependency).
-- **Access control.** All link permission checks go through one module, `services/access.py`, which returns `owner`, `edit`, `view` or none. A link the user cannot access gets `404` (so its existence is not revealed). An action above the user's permission gets `403`.
+- **Access control.** All link permission checks go through one module, `services/access.py`, which returns `owner`, `edit`, `view` or none: the owner, otherwise the highest of the user's direct share and the shares of every team they belong to, worked out on each request. A link the user cannot access gets `404` (so its existence is not revealed). An action above the user's permission gets `403`: `view` cannot edit, and only `owner` can delete, share or revoke.
+- **Sharing.** Share logic lives in `services/shares.py`. A share targets exactly one user (by email, created if needed) or one team the sharer belongs to (`404` otherwise). Sharing with yourself gets `400`. Every link response includes `owner_email` and the caller's `permission`.
 - **Conflicts.** A duplicate team member, a duplicate team name for the same owner, or a duplicate share gets `409`.
 - **Teams.** Team logic lives in `services/teams.py`. A team the user is not a member of gets `404`; an owner-only action (rename, delete, add a member, remove someone else) by another member gets `403`. Team names are trimmed, 1–100 characters and unique per owner ignoring case. Every team response includes its members (`{id, email}`, ordered by email).
 - **Links.** URLs are trimmed and then stored exactly as typed. They are valid when they are at most 2048 characters, contain no spaces, use `http` or `https` and have a host, checked with `urllib.parse` in `services/links.py` (no `HttpUrl`, which rewrites the URL). Titles are optional, trimmed, at most 500 characters, and a blank title becomes `null`.
 - **Updates.** `PATCH` is a partial update: fields left out are not changed, and a body that changes nothing gets `422`. `DELETE` returns `204` with no body (the only response that is not JSON).
-- **Paging.** List endpoints take `limit` (default 50, 1–100) and `offset` (default 0) and return a bare JSON array, newest first. The one exception is `GET /api/teams`, which is not paged (a user belongs to few teams).
+- **Paging.** List endpoints take `limit` (default 50, 1–100) and `offset` (default 0) and return a bare JSON array, newest first. The exceptions are `GET /api/teams` (a user belongs to few teams) and `GET /api/links/{id}/shares` (a link has few shares), which are not paged. `GET /api/links` takes `scope=mine|shared|team` (`team` needs `team_id`).
 
 ### Data model (v1)
 
@@ -69,7 +70,7 @@ backend/
 | `team_members` | `team_id` → teams, `user_id` → users (composite PK)                     |
 | `link_shares`  | `id`, `link_id` → links, `user_id` → users *or* `team_id` → teams, `permission` (`view`/`edit`), `created_at` |
 
-- `link_shares` has a CHECK constraint so that exactly one of `user_id`/`team_id` is set, and unique constraints on `(link_id, user_id)` and `(link_id, team_id)`.
+- `link_shares` has a CHECK constraint so that exactly one of `user_id`/`team_id` is set (`ck_link_shares_one_target`), a CHECK on `permission` (`ck_link_shares_permission`), unique constraints on `(link_id, user_id)` and `(link_id, team_id)`, and indexes on `user_id` and `team_id`. All three foreign keys use `ON DELETE CASCADE`.
 - Deleting a link or a team cascades to its shares and memberships.
 - `links`: `url` is `varchar(2048)`, `title` is `varchar(500)` (nullable), `status` is `varchar(20)` (default `pending`) guarded by the CHECK constraint `ck_links_status`. The CHECK allows only `pending` until Phase 20 widens it to `processing`, `ready` and `failed`. `owner_id` is indexed and uses `ON DELETE CASCADE`. `updated_at` is set by the DB on insert and by SQLAlchemy (`onupdate`) on every update. The same owner may save a URL more than once.
 - `teams`: `name` is `varchar(100)`; `owner_id` uses `ON DELETE CASCADE`; the unique index `uq_teams_owner_lower_name` on `(owner_id, lower(name))`. `team_members`: both keys use `ON DELETE CASCADE`, and `user_id` is indexed. The owner is always a member.
@@ -103,7 +104,7 @@ frontend/
 
 - **Zustand** for user state (the JWT and the signed-in user), persisted to `localStorage`. Server data lives in hooks, not in a global store.
 - **One API file.** `src/services/api.js` is the only module that calls `fetch`. It adds `Authorization: Bearer <token>`, signs the user out on a `401`, and normalizes errors.
-- **Routing.** `react-router` with `/signin`, `/` (My links) and `/teams` (Teams), with header links between the two pages; signed-out users are redirected to `/signin`.
+- **Routing.** `react-router` with `/signin`, `/` (My links), `/shared` (Shared with me), `/teams` (Teams) and `/teams/:teamId` (a team's links), with navigation links to the first three; signed-out users are redirected to `/signin`.
 - **Async states.** Every async operation shows a loading state and a readable error state.
 - **Mobile-first.** Write base styles for small screens and add `sm:`/`md:` breakpoints to scale up.
 - **Minimal UI.** No component library, no animations beyond simple transitions.

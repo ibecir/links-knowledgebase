@@ -19,7 +19,20 @@ function errorMessage(body, status) {
   return `Request failed (${status})`
 }
 
-async function request(path, { json, headers, ...options } = {}) {
+// GETs in flight, keyed by token and path. An identical GET made while one is pending shares it,
+// so React's StrictMode (which mounts every component twice in development) sends one request.
+const pendingGets = new Map()
+
+function request(path, options = {}) {
+  if (options.method && options.method !== 'GET') return send(path, options)
+  const key = `${useUserStore.getState().token ?? ''} ${path}`
+  if (!pendingGets.has(key)) {
+    pendingGets.set(key, send(path, options).finally(() => pendingGets.delete(key)))
+  }
+  return pendingGets.get(key)
+}
+
+async function send(path, { json, headers, ...options } = {}) {
   const token = useUserStore.getState().token
   const allHeaders = { Accept: 'application/json', ...headers }
   if (token) allHeaders.Authorization = `Bearer ${token}`
@@ -57,8 +70,13 @@ export function signIn(email) {
   return request('/session', { method: 'POST', json: { email } })
 }
 
-export function listLinks({ limit, offset }) {
-  const query = new URLSearchParams({ scope: 'mine', limit: String(limit), offset: String(offset) })
+// scope: "mine" (default), "shared" (other people's links shared with me) or "team" (needs teamId).
+// Every link carries owner_email and my permission ("owner" | "edit" | "view").
+export function listLinks({ scope = 'mine', teamId, limit, offset }) {
+  const query = new URLSearchParams({ scope })
+  if (teamId !== undefined) query.set('team_id', String(teamId))
+  query.set('limit', String(limit))
+  query.set('offset', String(offset))
   return request(`/links?${query}`)
 }
 
@@ -105,4 +123,25 @@ export function addTeamMember(teamId, email) {
 // The owner removes someone else, or a member removes themselves (leave). Resolves to null.
 export function removeTeamMember(teamId, userId) {
   return request(`/teams/${teamId}/members/${userId}`, { method: 'DELETE' })
+}
+
+// Owner only. Each share is {id, link_id, permission, created_at, user: {id, email} | null, team: {id, name} | null}.
+export function listShares(linkId) {
+  return request(`/links/${linkId}/shares`)
+}
+
+// target is { email } or { teamId }; permission is "view" or "edit". Returns the new share.
+export function createShare(linkId, { email, teamId, permission }) {
+  const json = email !== undefined ? { email, permission } : { team_id: teamId, permission }
+  return request(`/links/${linkId}/shares`, { method: 'POST', json })
+}
+
+// Returns the updated share.
+export function updateShare(linkId, shareId, permission) {
+  return request(`/links/${linkId}/shares/${shareId}`, { method: 'PATCH', json: { permission } })
+}
+
+// Resolves to null (204 No Content).
+export function deleteShare(linkId, shareId) {
+  return request(`/links/${linkId}/shares/${shareId}`, { method: 'DELETE' })
 }

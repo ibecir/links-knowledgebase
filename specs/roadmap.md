@@ -73,7 +73,7 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 - `POST /api/teams/{id}/members` with `{email}` gets or creates the user (owner only, `409` if they are already a member)
 - `DELETE /api/teams/{id}/members/{user_id}`: the owner removes anyone, a member removes only themselves (leave). The owner cannot leave (`400`).
 
-### Phase 13: Teams UI
+### Phase 13: Teams UI ✅
 - A Teams page at `/teams` (linked from the header): create a team, see your teams as cards with their members
 - For the owner: add a member by email (inline), remove members, rename or delete the team. For members: leave. Deleting, removing and leaving are confirmed in a modal.
 
@@ -81,27 +81,28 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 
 ### Phase 14: Share with a user (API)
 - `LinkShare` model: `link_id`, `user_id` *or* `team_id` (exactly one), `permission` (`view` | `edit`)
-- `POST /links/{id}/shares` with `{email, permission}` (owner only; the user is created if needed)
-- `GET /links/{id}/shares` and `DELETE /links/{id}/shares/{share_id}` (owner only)
+- `POST /api/links/{id}/shares` with `{email, permission}` (owner only; the user is created if needed; sharing with yourself is `400`)
+- `GET /api/links/{id}/shares` (not paged) and `DELETE /api/links/{id}/shares/{share_id}` (owner only)
 
 ### Phase 15: Share with a team (API)
-- `POST /links/{id}/shares` also accepts `{team_id, permission}`. The sharer must be a member of the team.
-- `409` when the same user or team already has a share; use `PATCH` on the share to change its permission
+- `POST /api/links/{id}/shares` also accepts `{team_id, permission}` (exactly one of `email`/`team_id`). The sharer must be a member of the team (`404` otherwise).
+- `409` when the same user or team already has a share; `PATCH /api/links/{id}/shares/{share_id}` changes its permission
 
 ### Phase 16: Access rules
 - One `services/access.py` that works out a user's permission on a link: `owner` > `edit` > `view` > none
-- `GET`, `PATCH` and `DELETE /links/{id}` use it: `edit` may change the title or URL, and only `owner` may delete (`403`)
+- `GET`, `PATCH` and `DELETE /api/links/{id}` and the share endpoints use it: `edit` may change the title or URL, and only `owner` may delete or share (`403`)
 - Tests cover direct shares, team shares, overlapping shares and leaving a team (access is lost)
 
 ### Phase 17: Shared link lists (API)
-- `GET /links?scope=shared` returns links shared with the user, directly or through any team
-- `GET /links?scope=team&team_id=…` returns links shared with that team (members only)
+- `GET /api/links?scope=shared` returns other people's links shared with the user, directly or through any team
+- `GET /api/links?scope=team&team_id=…` returns every link shared with that team (members only)
 - Each link in a response includes `owner_email` and the caller's `permission`
 
 ### Phase 18: Sharing UI
-- Tabs: **My links**, **Shared with me**, **Teams → team links**
-- A Share dialog on owned links: pick a person (email) or a team, choose `view`/`edit`, see and revoke current shares
-- Edit controls appear only when the caller's permission is `edit` or `owner`
+- Navigation: **My links**, **Shared with me**, **Teams**; each team card links to its team links (`/teams/{id}`)
+- A Share dialog on owned links: pick a person (email) or a team, choose `view`/`edit`, see and change or revoke current shares
+- Edit controls appear only when the caller's permission is `edit` or `owner`; Delete and Share only for `owner`
+- Phases 14–18 ship on one branch and one PR
 
 ### Phase 19: v1 polish and run instructions
 - Responsive check on a phone and a desktop, empty-state copy, focus styles

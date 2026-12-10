@@ -94,7 +94,7 @@ curl -X POST localhost:8000/api/links -H "Authorization: Bearer $TOKEN" \
 curl 'localhost:8000/api/links?scope=mine&limit=20&offset=0' -H "Authorization: Bearer $TOKEN"
 ```
 
-- One link (yours only; anyone else's gets `404`): `GET`, `PATCH` and `DELETE /api/links/{id}`. `PATCH` changes only the fields you send; `"title": null` clears the title. `DELETE` returns `204`.
+- One link: `GET`, `PATCH` and `DELETE /api/links/{id}`. `PATCH` changes only the fields you send; `"title": null` clears the title. `DELETE` returns `204`. Who may do what: anyone the link is shared with can read it, `edit` (or the owner) can change it, only the owner can delete it (`403` otherwise). A link you cannot access gets `404`.
 
 ```bash
 curl localhost:8000/api/links/1 -H "Authorization: Bearer $TOKEN"
@@ -116,6 +116,23 @@ curl -X POST localhost:8000/api/teams/1/members -H "Authorization: Bearer $TOKEN
      -H 'Content-Type: application/json' -d '{"email": "bob@example.com"}'
 curl -X DELETE localhost:8000/api/teams/1/members/2 -H "Authorization: Bearer $TOKEN"   # remove, or leave
 curl -X DELETE localhost:8000/api/teams/1 -H "Authorization: Bearer $TOKEN"
+```
+
+- Every link response includes `owner_email` and your `permission` on it (`owner`, `edit` or `view`). When a link reaches you several ways (directly and through teams), the highest permission applies.
+- Lists: `GET /api/links?scope=mine` (default) is your own links; `scope=shared` is other people's links shared with you, directly or through a team; `scope=team&team_id=1` is every link shared with that team (members only, `404` otherwise). All are paged the same way.
+- Sharing (owner only; `view`/`edit` users get `403`): `POST /api/links/{id}/shares` with `{"email", "permission"}` or `{"team_id", "permission"}` (exactly one; a team you belong to). An email that has never signed in creates that user. A second share for the same person or team is `409`; sharing with yourself is `400`. `GET` lists the shares (not paged), `PATCH …/shares/{share_id}` changes the permission and `DELETE` revokes it.
+
+```bash
+curl -X POST localhost:8000/api/links/1/shares -H "Authorization: Bearer $TOKEN" \
+     -H 'Content-Type: application/json' -d '{"email": "bob@example.com", "permission": "view"}'
+curl -X POST localhost:8000/api/links/1/shares -H "Authorization: Bearer $TOKEN" \
+     -H 'Content-Type: application/json' -d '{"team_id": 1, "permission": "edit"}'
+curl localhost:8000/api/links/1/shares -H "Authorization: Bearer $TOKEN"
+curl -X PATCH localhost:8000/api/links/1/shares/1 -H "Authorization: Bearer $TOKEN" \
+     -H 'Content-Type: application/json' -d '{"permission": "edit"}'
+curl -X DELETE localhost:8000/api/links/1/shares/1 -H "Authorization: Bearer $TOKEN"
+curl 'localhost:8000/api/links?scope=shared' -H "Authorization: Bearer $TOKEN"
+curl 'localhost:8000/api/links?scope=team&team_id=1' -H "Authorization: Bearer $TOKEN"
 ```
 
 Run the tests (from `backend/`, with the venv active):
@@ -158,8 +175,11 @@ npm run dev
 - After signing in, `/` shows **My links**, newest first, 20 at a time with a **Load more** button. The header shows your email and a **Switch user** button.
 - **Add link** opens a modal with a URL and an optional title. `example.com` is saved as `https://example.com`; other schemes, spaces and URLs without a host are rejected before anything is sent. The new link appears at the top as `pending`. Cancel, Escape or a click outside closes the modal without saving.
 - Each card has **Edit** and **Delete**. Edit opens the same form, filled in; saving updates the card in place (a blank title shows the URL instead). Delete asks for confirmation first and cannot be undone.
-- The navigation bar under the header switches between **My links** (`/`) and **Teams** (`/teams`).
+- The navigation bar under the header switches between **My links** (`/`), **Shared with me** (`/shared`) and **Teams** (`/teams`).
+- **Share** on one of your links opens "Share link": pick a person (email) or one of your teams, choose `view` or `edit`, and press **Share**. The dialog lists the current shares; change a permission with its select, or **Revoke** it.
+- **Shared with me** lists other people's links shared with you, with "Shared by …" and a `view`/`edit` badge. **Edit** appears only with `edit`; **Delete** and **Share** only on your own links.
 - **Teams** lists the teams you belong to, newest first, each with its members (the owner and you are labelled). **New team** opens a modal for the name (1–100 characters, unique among your own teams ignoring case).
+- **Links** on a team card opens that team's links (`/teams/{id}`): everything shared with the team, yours included.
 - On a team you own you can add a member by email (someone who has never signed in is created), **Remove** other members, **Rename** the team or **Delete** it. On a team someone else owns you can only **Leave**. Deleting, removing and leaving ask for confirmation first.
 - The token and user are kept in `localStorage`, so a reload keeps you signed in. When the token expires (or the database was reset), the app goes back to the sign-in page.
 - If the backend runs on another port, change `VITE_API_URL` in `.env` and restart `npm run dev`.

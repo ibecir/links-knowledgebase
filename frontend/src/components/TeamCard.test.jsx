@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { jsonResponse, mockFetch } from '../test/utils'
 import { emailError } from './AddMemberForm'
@@ -16,7 +17,11 @@ function renderCard(currentUserId) {
     onRemoveMember: vi.fn(),
     onMemberAdded: vi.fn(),
   }
-  render(<TeamCard team={team} currentUserId={currentUserId} {...handlers} />)
+  render(
+    <MemoryRouter>
+      <TeamCard team={team} currentUserId={currentUserId} {...handlers} />
+    </MemoryRouter>,
+  )
   return handlers
 }
 
@@ -116,5 +121,13 @@ describe('TeamCard for a member', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Leave Study group' }))
     expect(handlers.onLeave).toHaveBeenCalledWith(team)
+  })
+})
+
+describe('TeamCard links', () => {
+  it.each([[ANA.id], [BOB.id]])('links to the team links page (user %s)', (userId) => {
+    renderCard(userId)
+
+    expect(screen.getByRole('link', { name: 'Links of Study group' })).toHaveAttribute('href', '/teams/3')
   })
 })

@@ -1,3 +1,4 @@
+import PermissionBadge from './PermissionBadge'
 import StatusBadge from './StatusBadge'
 
 function hostOf(url) {
@@ -13,10 +14,18 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 
 const action =
   'rounded-md px-2 py-1 text-sm font-medium text-muted transition-colors hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary'
 
-// onEdit / onDelete are optional: the buttons only show when they are given.
-export default function LinkCard({ link, onEdit, onDelete }) {
+// onEdit / onDelete / onShare are optional. Each button also needs the caller's permission:
+// Edit for "edit" or "owner"; Delete and Share for "owner" only. The server enforces the same rules.
+export default function LinkCard({ link, onEdit, onDelete, onShare }) {
   const created = new Date(link.created_at)
   const name = link.title || link.url
+  const isOwner = link.permission === 'owner'
+  const canEdit = isOwner || link.permission === 'edit'
+  const actions = [
+    canEdit && onEdit && { label: 'Edit', run: onEdit },
+    isOwner && onShare && { label: 'Share', run: onShare },
+    isOwner && onDelete && { label: 'Delete', run: onDelete },
+  ].filter(Boolean)
 
   return (
     <article className="rounded-xl border border-muted/30 bg-surface p-4 shadow-sm sm:p-5">
@@ -29,7 +38,8 @@ export default function LinkCard({ link, onEdit, onDelete }) {
         >
           {name}
         </a>
-        <div className="shrink-0">
+        <div className="flex shrink-0 flex-wrap justify-end gap-1">
+          {!isOwner && <PermissionBadge permission={link.permission} />}
           <StatusBadge status={link.status} />
         </div>
       </div>
@@ -40,18 +50,19 @@ export default function LinkCard({ link, onEdit, onDelete }) {
         <time dateTime={link.created_at}>{dateFormat.format(created)}</time>
       </p>
 
-      {(onEdit || onDelete) && (
+      {!isOwner && link.owner_email && (
+        <p className="mt-1 truncate text-sm text-muted" title={link.owner_email}>
+          Shared by {link.owner_email}
+        </p>
+      )}
+
+      {actions.length > 0 && (
         <div className="mt-2 flex justify-end gap-1">
-          {onEdit && (
-            <button type="button" onClick={() => onEdit(link)} aria-label={`Edit ${name}`} className={action}>
-              Edit
+          {actions.map(({ label, run }) => (
+            <button key={label} type="button" onClick={() => run(link)} aria-label={`${label} ${name}`} className={action}>
+              {label}
             </button>
-          )}
-          {onDelete && (
-            <button type="button" onClick={() => onDelete(link)} aria-label={`Delete ${name}`} className={action}>
-              Delete
-            </button>
-          )}
+          ))}
         </div>
       )}
     </article>

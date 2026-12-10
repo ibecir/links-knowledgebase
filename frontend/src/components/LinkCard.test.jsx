@@ -8,6 +8,8 @@ const base = {
   title: 'The guide',
   status: 'pending',
   owner_id: 1,
+  owner_email: 'ana@example.com',
+  permission: 'owner',
   created_at: '2026-12-10T10:00:00Z',
   updated_at: '2026-12-10T10:00:00Z',
 }
@@ -56,5 +58,36 @@ describe('LinkCard actions', () => {
     expect(onEdit).toHaveBeenCalledWith({ ...base, title: null })
     expect(onDelete).toHaveBeenCalledWith({ ...base, title: null })
     expect(screen.getByRole('button', { name: `Edit ${base.url}` })).toHaveTextContent('Edit')
+  })
+})
+
+describe('LinkCard permissions', () => {
+  const handlers = () => ({ onEdit: vi.fn(), onDelete: vi.fn(), onShare: vi.fn() })
+
+  it('the owner gets Edit, Share and Delete, and no "Shared by" or permission badge', () => {
+    const h = handlers()
+    render(<LinkCard link={base} {...h} />)
+
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Edit', 'Share', 'Delete'])
+    fireEvent.click(screen.getByRole('button', { name: 'Share The guide' }))
+    expect(h.onShare).toHaveBeenCalledWith(base)
+    expect(screen.queryByText(/Shared by/)).not.toBeInTheDocument()
+    expect(screen.queryByText('owner')).not.toBeInTheDocument()
+  })
+
+  it('edit: "Shared by", an edit badge and only Edit', () => {
+    render(<LinkCard link={{ ...base, permission: 'edit', owner_email: 'bob@example.com' }} {...handlers()} />)
+
+    expect(screen.getByText('Shared by bob@example.com')).toBeInTheDocument()
+    expect(screen.getByText('edit')).toBeInTheDocument()
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Edit'])
+  })
+
+  it('view: "Shared by", a view badge and no buttons', () => {
+    render(<LinkCard link={{ ...base, permission: 'view', owner_email: 'bob@example.com' }} {...handlers()} />)
+
+    expect(screen.getByText('Shared by bob@example.com')).toBeInTheDocument()
+    expect(screen.getByText('view')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })
