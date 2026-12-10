@@ -40,16 +40,22 @@ function Header() {
 
   return (
     <header className="border-b border-muted/20 bg-surface">
-      <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
+      {/* Phones: the app name and Switch user on one row, the full email on its own row below.
+          From sm up: name · email · Switch user on one row (order-* moves the email between them). */}
+      <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-4 sm:flex-nowrap sm:px-6">
         <h1 className="shrink-0 text-xl font-semibold sm:text-2xl">
           <span className="text-primary">Link</span> Manager
         </h1>
 
         {user && (
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="truncate text-sm text-muted" title={user.email}>
-              {user.email}
-            </span>
+          <>
+            <p
+              className="order-last basis-full break-all text-sm text-muted sm:order-none sm:ml-auto sm:min-w-0 sm:basis-auto sm:truncate"
+              title={user.email}
+            >
+              <span className="sm:hidden">Signed in as </span>
+              <span>{user.email}</span>
+            </p>
             <button
               type="button"
               onClick={switchUser}
@@ -57,7 +63,7 @@ function Header() {
             >
               Switch user
             </button>
-          </div>
+          </>
         )}
       </div>
     </header>

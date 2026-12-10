@@ -91,3 +91,18 @@ describe('LinkCard permissions', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })
+
+describe('LinkCard on phones', () => {
+  it('action buttons are at least 36px tall below sm', () => {
+    render(<LinkCard link={base} onEdit={vi.fn()} onDelete={vi.fn()} onShare={vi.fn()} />)
+
+    for (const button of screen.getAllByRole('button')) expect(button).toHaveClass('min-h-9', 'sm:min-h-0')
+  })
+
+  it('shows the full owner email for shared links', () => {
+    const email = 'someone.with.a.very.long.email.address@university-example.edu'
+    render(<LinkCard link={{ ...base, permission: 'view', owner_email: email }} />)
+
+    expect(screen.getByText(`Shared by ${email}`)).toHaveClass('break-all')
+  })
+})

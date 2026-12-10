@@ -135,3 +135,15 @@ describe('StrictMode', () => {
     expect(urls[0]).toContain(expected)
   })
 })
+
+describe('Header', () => {
+  it('shows the signed-in email once, labelled "Signed in as" for phones', async () => {
+    mockFetch(healthy)
+    signInAs()
+    renderApp('/')
+
+    await screen.findByRole('heading', { name: 'My links' })
+    expect(screen.getAllByText(ANA.email)).toHaveLength(1)
+    expect(screen.getByText(ANA.email).parentElement).toHaveTextContent(`Signed in as ${ANA.email}`)
+  })
+})
