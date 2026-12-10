@@ -27,7 +27,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 3.5 Commit: `Edit and delete links from My links`
 
-## 4. README
+## 4. README ✅
 4.1 Frontend section: editing and deleting
 
 4.2 Commit: `Document editing and deleting links in README`
