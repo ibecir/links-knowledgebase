@@ -32,7 +32,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 4.2 Commit: `Document editing and deleting links in README`
 
-## 5. Validate and hand over
+## 5. Validate and hand over ✅
 5.1 Run every check in `validation.md`
 
 5.2 Mark the plan groups ✅; list the local commits for the user to test and push. **Do not push.**
