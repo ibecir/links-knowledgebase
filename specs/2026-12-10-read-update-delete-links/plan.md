@@ -16,7 +16,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 2.3 Commit: `Add service functions to read, update and delete a link`
 
-## 3. Endpoints
+## 3. Endpoints ✅
 3.1 `routers/links.py`: a small `own_link_or_404` helper, then `GET`, `PATCH` and `DELETE` on `/links/{link_id}`; PATCH passes only the fields that were sent (`model_dump(exclude_unset=True)`)
 
 3.2 Commit: `Add read, update and delete link endpoints`
