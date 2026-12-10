@@ -12,7 +12,7 @@ function hostOf(url) {
 const dateFormat = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 
 const action =
-  'rounded-md px-2 py-1 text-sm font-medium text-muted transition-colors hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+  'rounded-md px-2 py-1 text-sm font-medium text-muted transition-colors hover:text-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary'
 
 // onEdit / onDelete / onShare are optional. Each button also needs the caller's permission:
 // Edit for "edit" or "owner"; Delete and Share for "owner" only. The server enforces the same rules.
@@ -34,7 +34,7 @@ export default function LinkCard({ link, onEdit, onDelete, onShare }) {
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="min-w-0 break-words font-medium text-info hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className="min-w-0 break-words font-medium text-info hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         >
           {name}
         </a>
