@@ -76,3 +76,33 @@ export function updateLink(id, changes) {
 export function deleteLink(id) {
   return request(`/links/${id}`, { method: 'DELETE' })
 }
+
+// The teams the current user belongs to, newest first, each with its members ({id, email}).
+export function listTeams() {
+  return request('/teams')
+}
+
+// Returns the created team; the caller is its owner and first member.
+export function createTeam(name) {
+  return request('/teams', { method: 'POST', json: { name } })
+}
+
+// Owner only; returns the updated team.
+export function renameTeam(id, name) {
+  return request(`/teams/${id}`, { method: 'PATCH', json: { name } })
+}
+
+// Owner only; resolves to null (204 No Content).
+export function deleteTeam(id) {
+  return request(`/teams/${id}`, { method: 'DELETE' })
+}
+
+// Owner only; returns the new member {id, email}. The user is created if they never signed in.
+export function addTeamMember(teamId, email) {
+  return request(`/teams/${teamId}/members`, { method: 'POST', json: { email } })
+}
+
+// The owner removes someone else, or a member removes themselves (leave). Resolves to null.
+export function removeTeamMember(teamId, userId) {
+  return request(`/teams/${teamId}/members/${userId}`, { method: 'DELETE' })
+}

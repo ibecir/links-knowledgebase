@@ -1,6 +1,20 @@
 import { describe, expect, it, vi } from 'vitest'
 import { useUserStore } from '../context/userStore'
-import { ApiError, createLink, deleteLink, getHealth, listLinks, signIn, updateLink } from './api'
+import {
+  ApiError,
+  addTeamMember,
+  createLink,
+  createTeam,
+  deleteLink,
+  deleteTeam,
+  getHealth,
+  listLinks,
+  listTeams,
+  removeTeamMember,
+  renameTeam,
+  signIn,
+  updateLink,
+} from './api'
 
 function jsonResponse(status, body) {
   return new Response(JSON.stringify(body), {
@@ -160,5 +174,96 @@ describe('updateLink and deleteLink', () => {
     expect(url).toBe('http://api.test/api/links/7')
     expect(options.method).toBe('DELETE')
     expect(options.body).toBeUndefined()
+  })
+})
+
+describe('team functions', () => {
+  const team = {
+    id: 3,
+    name: 'Study group',
+    owner_id: 1,
+    created_at: '2026-12-10T10:00:00Z',
+    members: [{ id: 1, email: 'ana@example.com' }],
+  }
+
+  function stub(response) {
+    const fetchMock = vi.fn().mockResolvedValue(response)
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+
+  it('listTeams GETs /teams with the token', async () => {
+    useUserStore.getState().signIn('tok', { id: 1, email: 'ana@example.com' })
+    const fetchMock = stub(jsonResponse(200, [team]))
+
+    await expect(listTeams()).resolves.toEqual([team])
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/teams')
+    expect(options.method).toBeUndefined()
+    expect(options.headers.Authorization).toBe('Bearer tok')
+  })
+
+  it('createTeam POSTs the name', async () => {
+    const fetchMock = stub(jsonResponse(201, team))
+
+    await expect(createTeam('Study group')).resolves.toEqual(team)
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/teams')
+    expect(options.method).toBe('POST')
+    expect(JSON.parse(options.body)).toEqual({ name: 'Study group' })
+  })
+
+  it('renameTeam PATCHes the name to /teams/{id}', async () => {
+    const fetchMock = stub(jsonResponse(200, { ...team, name: 'Readers' }))
+
+    await expect(renameTeam(3, 'Readers')).resolves.toMatchObject({ name: 'Readers' })
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/teams/3')
+    expect(options.method).toBe('PATCH')
+    expect(JSON.parse(options.body)).toEqual({ name: 'Readers' })
+  })
+
+  it('deleteTeam DELETEs /teams/{id} and resolves to null', async () => {
+    const fetchMock = stub(new Response(null, { status: 204 }))
+
+    await expect(deleteTeam(3)).resolves.toBeNull()
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/teams/3')
+    expect(options.method).toBe('DELETE')
+  })
+
+  it('addTeamMember POSTs the email to /teams/{id}/members', async () => {
+    const member = { id: 2, email: 'bob@example.com' }
+    const fetchMock = stub(jsonResponse(201, member))
+
+    await expect(addTeamMember(3, 'bob@example.com')).resolves.toEqual(member)
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/teams/3/members')
+    expect(options.method).toBe('POST')
+    expect(JSON.parse(options.body)).toEqual({ email: 'bob@example.com' })
+  })
+
+  it('addTeamMember turns a 409 into its detail', async () => {
+    stub(jsonResponse(409, { detail: 'Already a member' }))
+
+    const error = await addTeamMember(3, 'bob@example.com').catch((e) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(409)
+    expect(error.message).toBe('Already a member')
+  })
+
+  it('removeTeamMember DELETEs /teams/{id}/members/{userId}', async () => {
+    const fetchMock = stub(new Response(null, { status: 204 }))
+
+    await expect(removeTeamMember(3, 2)).resolves.toBeNull()
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/teams/3/members/2')
+    expect(options.method).toBe('DELETE')
   })
 })
