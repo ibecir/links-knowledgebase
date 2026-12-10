@@ -53,6 +53,7 @@ backend/
 - **Access control.** All link permission checks go through one module, `services/access.py`, which returns `owner`, `edit`, `view` or none. A link the user cannot access gets `404` (so its existence is not revealed). An action above the user's permission gets `403`.
 - **Conflicts.** A duplicate team member or a duplicate share gets `409`.
 - **Links.** URLs are trimmed and then stored exactly as typed. They are valid when they are at most 2048 characters, contain no spaces, use `http` or `https` and have a host, checked with `urllib.parse` in `services/links.py` (no `HttpUrl`, which rewrites the URL). Titles are optional, trimmed, at most 500 characters, and a blank title becomes `null`.
+- **Updates.** `PATCH` is a partial update: fields left out are not changed, and a body that changes nothing gets `422`. `DELETE` returns `204` with no body (the only response that is not JSON).
 - **Paging.** List endpoints take `limit` (default 50, 1–100) and `offset` (default 0) and return a bare JSON array, newest first.
 
 ### Data model (v1)
