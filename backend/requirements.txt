@@ -5,5 +5,5 @@ alembic>=1.13,<2
 psycopg[binary]>=3.2,<4
 pydantic-settings>=2.4,<3
 pytest>=8
-httpx>=0.27
+httpx2>=2.18,<3
 PyJWT>=2.10,<3

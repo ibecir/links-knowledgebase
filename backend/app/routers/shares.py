@@ -1,9 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
-from app.database import get_db
 from app.models import Link, LinkShare, User
-from app.routers.deps import get_current_user
+from app.routers.deps import CurrentUser, DbSession
 from app.routers.links import link_or_404
 from app.schemas.share import ShareCreate, ShareRead, ShareUpdate
 from app.services.shares import (
@@ -52,8 +51,8 @@ def share_or_404(db: Session, link: Link, share_id: int) -> LinkShare:
 def add_share(
     link_id: int,
     body: ShareCreate,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    user: CurrentUser,
+    db: DbSession,
 ) -> LinkShare:
     """Share a link with a person (by email; created if needed) or a team you belong to. Owner only."""
     link = owned_link(db, user, link_id)
@@ -70,7 +69,7 @@ def add_share(
 
 
 @router.get("", response_model=list[ShareRead], responses=RESPONSES)
-def read_shares(link_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[LinkShare]:
+def read_shares(link_id: int, user: CurrentUser, db: DbSession) -> list[LinkShare]:
     """Every share of a link, oldest first. Not paged. Owner only."""
     return list_shares(db, owned_link(db, user, link_id))
 
@@ -80,8 +79,8 @@ def change_share(
     link_id: int,
     share_id: int,
     body: ShareUpdate,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    user: CurrentUser,
+    db: DbSession,
 ) -> LinkShare:
     """Change a share's permission. Owner only."""
     share = share_or_404(db, owned_link(db, user, link_id), share_id)
@@ -92,8 +91,8 @@ def change_share(
 def revoke_share(
     link_id: int,
     share_id: int,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    user: CurrentUser,
+    db: DbSession,
 ) -> Response:
     """Revoke a share. Owner only."""
     delete_share(db, share_or_404(db, owned_link(db, user, link_id), share_id))

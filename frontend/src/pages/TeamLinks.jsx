@@ -6,7 +6,7 @@ import Links from './Links'
 const back = (
   <Link
     to="/teams"
-    className="self-start rounded-md text-sm font-medium text-muted hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    className="self-start rounded-md text-sm font-medium text-muted hover:text-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
   >
     ← Teams
   </Link>

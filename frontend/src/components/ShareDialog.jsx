@@ -4,7 +4,7 @@ import { emailError } from './AddMemberForm'
 import { input, primaryButton, secondaryButton, textAction } from './styles'
 
 const select =
-  'rounded-lg border border-muted/40 bg-surface px-2 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-60'
+  'rounded-lg border border-muted/40 bg-surface px-2 py-2 text-sm text-ink focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-primary/30 disabled:opacity-60'
 
 const targetName = (share) => (share.user ? share.user.email : share.team.name)
 

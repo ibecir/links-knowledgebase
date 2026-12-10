@@ -45,13 +45,13 @@ export default function SignIn() {
               placeholder="you@example.com"
               aria-invalid={error ? 'true' : undefined}
               aria-describedby={error ? 'signin-error' : undefined}
-              className="rounded-lg border border-muted/40 bg-surface px-3 py-2 text-base font-normal text-ink placeholder:text-muted/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+              className="rounded-lg border border-muted/40 bg-surface px-3 py-2 text-base font-normal text-ink placeholder:text-muted/70 focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-primary/30"
             />
           </label>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-lg bg-primary px-4 py-2 font-medium text-surface transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-primary px-4 py-2 font-medium text-surface transition-opacity hover:opacity-90 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>

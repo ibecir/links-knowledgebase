@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { deleteLink } from '../services/api'
 
 const button =
-  'rounded-lg px-4 py-2 text-sm font-medium transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
+  'rounded-lg px-4 py-2 text-sm font-medium transition-opacity focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
 
 // The body of the "Delete this link?" modal.
 export default function DeleteLinkConfirm({ link, onDeleted, onCancel, onBusyChange = () => {} }) {

@@ -6,7 +6,7 @@ import TeamLinks from './pages/TeamLinks'
 import Teams from './pages/Teams'
 
 const navLink = ({ isActive }) =>
-  `rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+  `rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary ${
     isActive ? 'bg-primary/10 text-primary' : 'text-muted hover:text-primary'
   }`
 
@@ -53,7 +53,7 @@ function Header() {
             <button
               type="button"
               onClick={switchUser}
-              className="shrink-0 rounded-lg border border-muted/40 px-3 py-1.5 text-sm font-medium transition-colors hover:border-primary hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="shrink-0 rounded-lg border border-muted/40 px-3 py-1.5 text-sm font-medium transition-colors hover:border-primary hover:text-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               Switch user
             </button>
