@@ -89,6 +89,18 @@ describe('Header navigation', () => {
     expect(within(nav).getByRole('link', { name: 'My links' })).not.toHaveAttribute('aria-current')
   })
 
+  it('links Shared with me', async () => {
+    mockFetch(healthy)
+    signInAs()
+    renderApp('/')
+
+    const nav = await screen.findByRole('navigation', { name: 'Main' })
+    fireEvent.click(within(nav).getByRole('link', { name: 'Shared with me' }))
+
+    expect(await screen.findByRole('heading', { name: 'Shared with me' })).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Shared with me' })).toHaveAttribute('aria-current', 'page')
+  })
+
   it('hides the navigation and protects /teams when signed out', async () => {
     mockFetch(healthy)
     renderApp('/teams')

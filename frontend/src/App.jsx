@@ -2,6 +2,7 @@ import { NavLink, Navigate, Route, Routes, useNavigate } from 'react-router'
 import { useUserStore } from './context/userStore'
 import Links from './pages/Links'
 import SignIn from './pages/SignIn'
+import TeamLinks from './pages/TeamLinks'
 import Teams from './pages/Teams'
 
 const navLink = ({ isActive }) =>
@@ -15,6 +16,9 @@ function Nav() {
       <div className="mx-auto flex max-w-2xl gap-1 px-2 py-2 sm:px-4">
         <NavLink to="/" end className={navLink}>
           My links
+        </NavLink>
+        <NavLink to="/shared" className={navLink}>
+          Shared with me
         </NavLink>
         <NavLink to="/teams" className={navLink}>
           Teams
@@ -71,8 +75,13 @@ export default function App() {
       <main className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
         <Routes>
           <Route path="/signin" element={signedIn ? <Navigate to="/" replace /> : <SignIn />} />
-          <Route path="/" element={signedIn ? <Links /> : <Navigate to="/signin" replace />} />
+          <Route path="/" element={signedIn ? <Links key="mine" /> : <Navigate to="/signin" replace />} />
+          <Route
+            path="/shared"
+            element={signedIn ? <Links key="shared" scope="shared" /> : <Navigate to="/signin" replace />}
+          />
           <Route path="/teams" element={signedIn ? <Teams /> : <Navigate to="/signin" replace />} />
+          <Route path="/teams/:teamId" element={signedIn ? <TeamLinks /> : <Navigate to="/signin" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

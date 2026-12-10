@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import AddMemberForm from './AddMemberForm'
 import { textAction } from './styles'
 
@@ -53,6 +54,9 @@ export default function TeamCard({ team, currentUserId, onRename, onDelete, onLe
       )}
 
       <div className="mt-2 flex justify-end gap-1">
+        <Link to={`/teams/${team.id}`} aria-label={`Links of ${team.name}`} className={textAction}>
+          Links
+        </Link>
         {isOwner ? (
           <>
             <button type="button" onClick={() => onRename(team)} aria-label={`Rename ${team.name}`} className={textAction}>
