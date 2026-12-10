@@ -84,6 +84,15 @@ curl -X POST localhost:8000/api/links -H 'X-User-Email: ana@example.com' \
 curl 'localhost:8000/api/links?scope=mine&limit=20&offset=0' -H 'X-User-Email: ana@example.com'
 ```
 
+- One link (yours only; anyone else's gets `404`): `GET`, `PATCH` and `DELETE /api/links/{id}`. `PATCH` changes only the fields you send; `"title": null` clears the title. `DELETE` returns `204`.
+
+```bash
+curl localhost:8000/api/links/1 -H 'X-User-Email: ana@example.com'
+curl -X PATCH localhost:8000/api/links/1 -H 'X-User-Email: ana@example.com' \
+     -H 'Content-Type: application/json' -d '{"title": "New title"}'
+curl -X DELETE localhost:8000/api/links/1 -H 'X-User-Email: ana@example.com'
+```
+
 Run the tests (from `backend/`, with the venv active):
 
 ```bash

@@ -26,7 +26,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 4.2 Commit: `Add tests for reading, updating and deleting links`
 
-## 5. README
+## 5. README ✅
 5.1 Backend section: example requests for the three endpoints
 
 5.2 Commit: `Document the single-link endpoints in README`
