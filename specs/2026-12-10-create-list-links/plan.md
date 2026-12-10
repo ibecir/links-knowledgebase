@@ -31,7 +31,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 5.2 Commit: `Document the links endpoints in README`
 
-## 6. Validate and hand over
+## 6. Validate and hand over ✅
 6.1 Run every check in `validation.md`
 
 6.2 Mark the plan groups ✅; list the local commits for the user to test and push. **Do not push.**
