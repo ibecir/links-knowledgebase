@@ -16,7 +16,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 2.3 Commit: `Add link service and schemas`
 
-## 3. Endpoints
+## 3. Endpoints ✅
 3.1 `routers/links.py`: `POST /links` (`201`) and `GET /links` with `scope: Literal["mine"] = "mine"`, `limit: int = Query(50, ge=1, le=100)`, `offset: int = Query(0, ge=0)`; mount under `/api` in `main.py`
 
 3.2 Commit: `Add create and list links endpoints`
