@@ -103,6 +103,21 @@ curl -X PATCH localhost:8000/api/links/1 -H "Authorization: Bearer $TOKEN" \
 curl -X DELETE localhost:8000/api/links/1 -H "Authorization: Bearer $TOKEN"
 ```
 
+- Teams: `POST /api/teams` creates a team (you own it and are its first member). `GET /api/teams` lists the teams you belong to, each with its members (not paged). Names are 1–100 characters and unique per owner, ignoring case (`409`).
+- Managing a team: renaming (`PATCH`), deleting it, and adding or removing members are owner only. Other members get `403`, and non-members get `404`. Adding an email that has never signed in creates that user. A member can remove themselves (leave), but the owner cannot leave (`400`).
+
+```bash
+curl -X POST localhost:8000/api/teams -H "Authorization: Bearer $TOKEN" \
+     -H 'Content-Type: application/json' -d '{"name": "Study group"}'
+curl localhost:8000/api/teams -H "Authorization: Bearer $TOKEN"
+curl -X PATCH localhost:8000/api/teams/1 -H "Authorization: Bearer $TOKEN" \
+     -H 'Content-Type: application/json' -d '{"name": "Reading club"}'
+curl -X POST localhost:8000/api/teams/1/members -H "Authorization: Bearer $TOKEN" \
+     -H 'Content-Type: application/json' -d '{"email": "bob@example.com"}'
+curl -X DELETE localhost:8000/api/teams/1/members/2 -H "Authorization: Bearer $TOKEN"   # remove, or leave
+curl -X DELETE localhost:8000/api/teams/1 -H "Authorization: Bearer $TOKEN"
+```
+
 Run the tests (from `backend/`, with the venv active):
 
 ```bash
