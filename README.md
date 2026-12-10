@@ -158,6 +158,9 @@ npm run dev
 - After signing in, `/` shows **My links**, newest first, 20 at a time with a **Load more** button. The header shows your email and a **Switch user** button.
 - **Add link** opens a modal with a URL and an optional title. `example.com` is saved as `https://example.com`; other schemes, spaces and URLs without a host are rejected before anything is sent. The new link appears at the top as `pending`. Cancel, Escape or a click outside closes the modal without saving.
 - Each card has **Edit** and **Delete**. Edit opens the same form, filled in; saving updates the card in place (a blank title shows the URL instead). Delete asks for confirmation first and cannot be undone.
+- The navigation bar under the header switches between **My links** (`/`) and **Teams** (`/teams`).
+- **Teams** lists the teams you belong to, newest first, each with its members (the owner and you are labelled). **New team** opens a modal for the name (1–100 characters, unique among your own teams ignoring case).
+- On a team you own you can add a member by email (someone who has never signed in is created), **Remove** other members, **Rename** the team or **Delete** it. On a team someone else owns you can only **Leave**. Deleting, removing and leaving ask for confirmation first.
 - The token and user are kept in `localStorage`, so a reload keeps you signed in. When the token expires (or the database was reset), the app goes back to the sign-in page.
 - If the backend runs on another port, change `VITE_API_URL` in `.env` and restart `npm run dev`.
 
