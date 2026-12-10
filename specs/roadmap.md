@@ -73,7 +73,7 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 - `POST /api/teams/{id}/members` with `{email}` gets or creates the user (owner only, `409` if they are already a member)
 - `DELETE /api/teams/{id}/members/{user_id}`: the owner removes anyone, a member removes only themselves (leave). The owner cannot leave (`400`).
 
-### Phase 13: Teams UI
+### Phase 13: Teams UI ✅
 - A Teams page at `/teams` (linked from the header): create a team, see your teams as cards with their members
 - For the owner: add a member by email (inline), remove members, rename or delete the team. For members: leave. Deleting, removing and leaving are confirmed in a modal.
 
