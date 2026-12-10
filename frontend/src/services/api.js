@@ -1,4 +1,5 @@
 // The only module that talks to the backend. Every API call goes through request().
+import { useUserStore } from '../context/userStore'
 
 const BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
 
@@ -10,12 +11,26 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, options = {}) {
+// Turn an error body into one readable sentence. A 422 carries the field errors in `errors`.
+function errorMessage(body, status) {
+  const firstError = Array.isArray(body?.errors) ? body.errors[0]?.msg : null
+  if (typeof firstError === 'string') return firstError.replace(/^Value error, /, '')
+  if (typeof body?.detail === 'string') return body.detail
+  return `Request failed (${status})`
+}
+
+async function request(path, { json, headers, ...options } = {}) {
+  const token = useUserStore.getState().token
+  const allHeaders = { Accept: 'application/json', ...headers }
+  if (token) allHeaders.Authorization = `Bearer ${token}`
+  if (json !== undefined) allHeaders['Content-Type'] = 'application/json'
+
   let response
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       ...options,
-      headers: { Accept: 'application/json', ...options.headers },
+      headers: allHeaders,
+      body: json !== undefined ? JSON.stringify(json) : options.body,
     })
   } catch {
     throw new ApiError('Cannot reach the API. Is the backend running?', 0)
@@ -24,12 +39,25 @@ async function request(path, options = {}) {
   const body = response.status === 204 ? null : await response.json().catch(() => null)
 
   if (!response.ok) {
-    const message = typeof body?.detail === 'string' ? body.detail : `Request failed (${response.status})`
-    throw new ApiError(message, response.status)
+    // The token expired or its user is gone: sign out so the app shows the sign-in page.
+    if (response.status === 401 && token && useUserStore.getState().token === token) {
+      useUserStore.getState().signOut()
+    }
+    throw new ApiError(errorMessage(body, response.status), response.status)
   }
   return body
 }
 
 export function getHealth() {
   return request('/health')
+}
+
+// Returns { access_token, token_type, user }.
+export function signIn(email) {
+  return request('/session', { method: 'POST', json: { email } })
+}
+
+export function listLinks({ limit, offset }) {
+  const query = new URLSearchParams({ scope: 'mine', limit: String(limit), offset: String(offset) })
+  return request(`/links?${query}`)
 }

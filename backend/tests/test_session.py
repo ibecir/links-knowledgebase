@@ -13,9 +13,20 @@ def test_sign_in_creates_a_new_user(client):
 
     assert response.status_code == 201
     body = response.json()
-    assert body["email"] == "ana@example.com"
-    assert isinstance(body["id"], int)
-    assert body["created_at"]
+    assert body["token_type"] == "bearer"
+    assert body["access_token"]
+    assert body["user"]["email"] == "ana@example.com"
+    assert isinstance(body["user"]["id"], int)
+    assert body["user"]["created_at"]
+
+
+def test_the_returned_token_signs_the_user_in(client):
+    body = sign_in(client, "ana@example.com").json()
+
+    me = client.get("/api/session/me", headers={"Authorization": f"Bearer {body['access_token']}"})
+
+    assert me.status_code == 200
+    assert me.json() == body["user"]
 
 
 def test_sign_in_again_returns_the_same_user(client):
@@ -24,7 +35,8 @@ def test_sign_in_again_returns_the_same_user(client):
     response = sign_in(client, "ana@example.com")
 
     assert response.status_code == 200
-    assert response.json() == first
+    assert response.json()["user"] == first["user"]
+    assert response.json()["access_token"]
 
 
 def test_email_is_trimmed_and_lowercased(client, db):
@@ -33,8 +45,8 @@ def test_email_is_trimmed_and_lowercased(client, db):
     response = sign_in(client, "  Ana@Example.COM ")
 
     assert response.status_code == 200
-    assert response.json()["id"] == first["id"]
-    assert response.json()["email"] == "ana@example.com"
+    assert response.json()["user"]["id"] == first["user"]["id"]
+    assert response.json()["user"]["email"] == "ana@example.com"
     assert db.scalar(select(func.count()).select_from(User).where(User.email.ilike("ana@example.com"))) == 1
 
 

@@ -1,22 +1,29 @@
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.services.users import get_or_create_user, is_valid_email, normalize_email
+from app.services.auth import read_user_id
+
+# auto_error=False so we answer with our own 401 body instead of FastAPI's default.
+bearer = HTTPBearer(auto_error=False)
+
+
+def unauthorized(detail: str) -> HTTPException:
+    return HTTPException(status.HTTP_401_UNAUTHORIZED, detail, headers={"WWW-Authenticate": "Bearer"})
 
 
 def get_current_user(
-    x_user_email: str | None = Header(default=None),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
     db: Session = Depends(get_db),
 ) -> User:
-    """The user named in the X-User-Email header, created on first use."""
-    if x_user_email is None or not x_user_email.strip():
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "X-User-Email header is required")
+    """The user named by the `Authorization: Bearer <token>` header."""
+    if credentials is None:
+        raise unauthorized("Not authenticated")
 
-    email = normalize_email(x_user_email)
-    if not is_valid_email(email):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Invalid email in X-User-Email header")
-
-    user, _ = get_or_create_user(db, email)
+    user_id = read_user_id(credentials.credentials)
+    user = db.get(User, user_id) if user_id is not None and 1 <= user_id <= 2**31 - 1 else None
+    if user is None:
+        raise unauthorized("Invalid or expired token")
     return user

@@ -27,7 +27,7 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 ### Phase 3: User model and sign-in ✅
 - Alembic set up. `User` model: `id`, `email` (unique, lowercased), `created_at`
 - `POST /api/session` with `{email}` gets or creates the user and returns it (`201` new, `200` existing, `422` on an invalid email)
-- A `get_current_user` dependency reads `X-User-Email` (`400` when it is missing), used by `GET /api/session/me`
+- A `get_current_user` dependency reads `X-User-Email` (`400` when it is missing), used by `GET /api/session/me` (replaced by a JWT bearer token in Phase 7)
 
 ### Phase 4: Link model ✅
 - `Link` model: `id`, `url`, `title` (optional), `status` (default `pending`), `owner_id` → users, `created_at`, `updated_at`
@@ -38,7 +38,7 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 - `GET /api/links?scope=mine` lists the current user's own links, newest first (`scope` defaults to `mine`; `limit`/`offset` paging)
 - URL validation (`422` on a bad URL)
 
-### Phase 6: Read, update and delete own links (API)
+### Phase 6: Read, update and delete own links (API) ✅
 - `GET /api/links/{id}`, `PATCH /api/links/{id}` (partial: `url` and/or `title`; `{}` is `422`; `title: null` clears it), `DELETE /api/links/{id}` (`204`)
 - `404` for a missing link or one the user cannot access
 - Tests for each endpoint
@@ -46,8 +46,9 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 ## Core UI
 
 ### Phase 7: Email sign-in
-- Zustand `userStore` persisted to `localStorage`
-- A "Sign in with your email" page and a "Switch user" action; `api.js` sends `X-User-Email`
+- `POST /api/session` returns a JWT; every request sends `Authorization: Bearer <token>` instead of `X-User-Email` (`401` when it is missing, invalid or expired)
+- Zustand `userStore` (token and user) persisted to `localStorage`; `react-router` with `/signin` and `/`
+- A "Sign in with your email" page and a "Switch user" action; `api.js` sends the token and signs out on `401`
 
 ### Phase 8: My links list UI
 - A `useLinks` hook with loading, error and empty states

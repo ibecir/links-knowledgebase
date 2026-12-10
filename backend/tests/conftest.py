@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 
 from app.database import engine, get_db
 from app.main import app
+from app.services.auth import create_access_token
+from app.services.users import get_or_create_user
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -44,3 +46,24 @@ def client(db):
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def headers_for(db):
+    """Build `Authorization` headers for an email, creating the user if needed."""
+
+    def make(email: str) -> dict[str, str]:
+        user, _ = get_or_create_user(db, email)
+        return {"Authorization": f"Bearer {create_access_token(user)}"}
+
+    return make
+
+
+@pytest.fixture
+def ana(headers_for):
+    return headers_for("ana@example.com")
+
+
+@pytest.fixture
+def bob(headers_for):
+    return headers_for("bob@example.com")
