@@ -21,7 +21,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 3.2 Commit: `Add read, update and delete link endpoints`
 
-## 4. Tests
+## 4. Tests ✅
 4.1 `tests/test_links_detail.py`, `tests/test_links_update.py` and `tests/test_links_delete.py`: the cases in requirements §7
 
 4.2 Commit: `Add tests for reading, updating and deleting links`
