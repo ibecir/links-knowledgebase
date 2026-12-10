@@ -58,7 +58,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 6.2 Commit: `Document JWT sign-in and the links page in README`
 
-## 7. Validate and hand over
+## 7. Validate and hand over ✅
 7.1 Run every check in `validation.md`
 
 7.2 Mark the plan groups ✅; list the local commits for the user to test and push. **Do not push.**
