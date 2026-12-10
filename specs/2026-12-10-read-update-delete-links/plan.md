@@ -9,7 +9,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 1.3 Commit: `Add Phase 6 read, update and delete links spec`
 
-## 2. Service and schema
+## 2. Service and schema ✅
 2.1 `services/links.py`: `get_own_link(db, owner, link_id)`, `update_link(db, link, changes) -> Link`, `delete_link(db, link)`
 
 2.2 `schemas/link.py`: `LinkUpdate(url=None, title=None)`; it reuses the Phase 5 checks, rejects `url: null` and requires at least one of `url`/`title` (`model_fields_set`)
