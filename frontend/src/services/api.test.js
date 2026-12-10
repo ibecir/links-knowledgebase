@@ -4,16 +4,20 @@ import {
   ApiError,
   addTeamMember,
   createLink,
+  createShare,
   createTeam,
   deleteLink,
+  deleteShare,
   deleteTeam,
   getHealth,
   listLinks,
+  listShares,
   listTeams,
   removeTeamMember,
   renameTeam,
   signIn,
   updateLink,
+  updateShare,
 } from './api'
 
 function jsonResponse(status, body) {
@@ -265,5 +269,90 @@ describe('team functions', () => {
     const [url, options] = fetchMock.mock.calls[0]
     expect(url).toBe('http://api.test/api/teams/3/members/2')
     expect(options.method).toBe('DELETE')
+  })
+})
+
+describe('listLinks scopes', () => {
+  function stub() {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, []))
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+
+  it('defaults to scope=mine', async () => {
+    const fetchMock = stub()
+    await listLinks({ limit: 20, offset: 0 })
+    expect(fetchMock.mock.calls[0][0]).toBe('http://api.test/api/links?scope=mine&limit=20&offset=0')
+  })
+
+  it('asks for links shared with me', async () => {
+    const fetchMock = stub()
+    await listLinks({ scope: 'shared', limit: 20, offset: 40 })
+    expect(fetchMock.mock.calls[0][0]).toBe('http://api.test/api/links?scope=shared&limit=20&offset=40')
+  })
+
+  it('asks for a team\'s links with team_id', async () => {
+    const fetchMock = stub()
+    await listLinks({ scope: 'team', teamId: 3, limit: 20, offset: 0 })
+    expect(fetchMock.mock.calls[0][0]).toBe('http://api.test/api/links?scope=team&team_id=3&limit=20&offset=0')
+  })
+})
+
+describe('share functions', () => {
+  const share = {
+    id: 11,
+    link_id: 7,
+    permission: 'view',
+    created_at: '2026-12-10T10:00:00Z',
+    user: { id: 2, email: 'bob@example.com' },
+    team: null,
+  }
+
+  function stub(response) {
+    const fetchMock = vi.fn().mockResolvedValue(response)
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+
+  it('listShares GETs /links/{id}/shares', async () => {
+    const fetchMock = stub(jsonResponse(200, [share]))
+
+    await expect(listShares(7)).resolves.toEqual([share])
+    expect(fetchMock.mock.calls[0][0]).toBe('http://api.test/api/links/7/shares')
+  })
+
+  it('createShare POSTs an email and a permission', async () => {
+    const fetchMock = stub(jsonResponse(201, share))
+
+    await expect(createShare(7, { email: 'bob@example.com', permission: 'view' })).resolves.toEqual(share)
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/links/7/shares')
+    expect(options.method).toBe('POST')
+    expect(JSON.parse(options.body)).toEqual({ email: 'bob@example.com', permission: 'view' })
+  })
+
+  it('createShare POSTs a team_id and a permission', async () => {
+    const fetchMock = stub(jsonResponse(201, { ...share, user: null, team: { id: 3, name: 'Team' } }))
+
+    await createShare(7, { teamId: 3, permission: 'edit' })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ team_id: 3, permission: 'edit' })
+  })
+
+  it('updateShare PATCHes the permission', async () => {
+    const fetchMock = stub(jsonResponse(200, { ...share, permission: 'edit' }))
+
+    await expect(updateShare(7, 11, 'edit')).resolves.toMatchObject({ permission: 'edit' })
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/links/7/shares/11')
+    expect(options.method).toBe('PATCH')
+    expect(JSON.parse(options.body)).toEqual({ permission: 'edit' })
+  })
+
+  it('deleteShare DELETEs the share and resolves to null', async () => {
+    const fetchMock = stub(new Response(null, { status: 204 }))
+
+    await expect(deleteShare(7, 11)).resolves.toBeNull()
+    expect(fetchMock.mock.calls[0][0]).toBe('http://api.test/api/links/7/shares/11')
+    expect(fetchMock.mock.calls[0][1].method).toBe('DELETE')
   })
 })

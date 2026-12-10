@@ -57,8 +57,13 @@ export function signIn(email) {
   return request('/session', { method: 'POST', json: { email } })
 }
 
-export function listLinks({ limit, offset }) {
-  const query = new URLSearchParams({ scope: 'mine', limit: String(limit), offset: String(offset) })
+// scope: "mine" (default), "shared" (other people's links shared with me) or "team" (needs teamId).
+// Every link carries owner_email and my permission ("owner" | "edit" | "view").
+export function listLinks({ scope = 'mine', teamId, limit, offset }) {
+  const query = new URLSearchParams({ scope })
+  if (teamId !== undefined) query.set('team_id', String(teamId))
+  query.set('limit', String(limit))
+  query.set('offset', String(offset))
   return request(`/links?${query}`)
 }
 
@@ -105,4 +110,25 @@ export function addTeamMember(teamId, email) {
 // The owner removes someone else, or a member removes themselves (leave). Resolves to null.
 export function removeTeamMember(teamId, userId) {
   return request(`/teams/${teamId}/members/${userId}`, { method: 'DELETE' })
+}
+
+// Owner only. Each share is {id, link_id, permission, created_at, user: {id, email} | null, team: {id, name} | null}.
+export function listShares(linkId) {
+  return request(`/links/${linkId}/shares`)
+}
+
+// target is { email } or { teamId }; permission is "view" or "edit". Returns the new share.
+export function createShare(linkId, { email, teamId, permission }) {
+  const json = email !== undefined ? { email, permission } : { team_id: teamId, permission }
+  return request(`/links/${linkId}/shares`, { method: 'POST', json })
+}
+
+// Returns the updated share.
+export function updateShare(linkId, shareId, permission) {
+  return request(`/links/${linkId}/shares/${shareId}`, { method: 'PATCH', json: { permission } })
+}
+
+// Resolves to null (204 No Content).
+export function deleteShare(linkId, shareId) {
+  return request(`/links/${linkId}/shares/${shareId}`, { method: 'DELETE' })
 }
