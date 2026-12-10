@@ -53,3 +53,35 @@ def list_user_teams(db: Session, user: User) -> list[Team]:
         .order_by(Team.created_at.desc(), Team.id.desc())
     )
     return list(db.scalars(query))
+
+
+# PostgreSQL `integer` ids run from 1 to 2**31 - 1; a larger number would make the query fail.
+MAX_ID = 2**31 - 1
+
+
+def get_member_team(db: Session, user: User, team_id: int) -> Team | None:
+    """The team if it exists and `user` is a member of it, otherwise None."""
+    if not 1 <= team_id <= MAX_ID:
+        return None
+    query = (
+        select(Team)
+        .join(TeamMember, TeamMember.team_id == Team.id)
+        .where(Team.id == team_id, TeamMember.user_id == user.id)
+    )
+    return db.scalar(query)
+
+
+def rename_team(db: Session, team: Team, name: str) -> Team:
+    """Rename `team`. Its own current name (in any case) is not a clash."""
+    if _name_taken(db, team.owner_id, name, exclude_team_id=team.id):
+        raise NameTaken
+    team.name = name
+    _commit_name(db)
+    db.refresh(team)
+    return team
+
+
+def delete_team(db: Session, team: Team) -> None:
+    """Delete `team`; the database removes its memberships."""
+    db.delete(team)
+    db.commit()

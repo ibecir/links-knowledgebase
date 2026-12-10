@@ -23,6 +23,10 @@ class TeamCreate(BaseModel):
         return _check_name(value)
 
 
+class TeamRename(TeamCreate):
+    """The new name. It follows the same rules as a new team's name."""
+
+
 class MemberRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
