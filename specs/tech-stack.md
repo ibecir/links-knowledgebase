@@ -16,7 +16,7 @@ The core stack is **non-negotiable**. Changing anything in this file requires an
 | Routing         | React Router v8 (`react-router`)         |
 | Auth token      | JWT (HS256) with PyJWT, email-only sign-in |
 | Styling         | Tailwind CSS 4 with a warm Google palette |
-| Backend tests   | Pytest + FastAPI `TestClient`            |
+| Backend tests   | Pytest + FastAPI `TestClient` (on `httpx2`) |
 | Frontend tests  | Vitest + React Testing Library           |
 
 ## Backend
@@ -137,7 +137,7 @@ The status badges are `pending` in yellow, `processing` in blue, `ready` in gree
 ## Infrastructure and tooling
 
 - **No Docker.** PostgreSQL runs locally on `localhost:5432` (e.g. Homebrew). The backend runs with `uvicorn` and the frontend with `npm run dev`.
-- **Tests:** backend `pytest` on the same local `linkmanager` database (no separate test DB). The test session runs `alembic upgrade head` first, and each test runs inside a transaction that is rolled back, so no data is left behind, frontend `vitest`.
+- **Tests:** backend `pytest` with FastAPI's `TestClient`, which runs on `httpx2` (Starlette 1.10 deprecated plain `httpx` for it; changed 2026-12-10) on the same local `linkmanager` database (no separate test DB). The test session runs `alembic upgrade head` first, and each test runs inside a transaction that is rolled back, so no data is left behind, frontend `vitest`.
 - A root `README.md` gives the run instructions for the DB, backend and frontend.
 
 ## Explicitly not used
