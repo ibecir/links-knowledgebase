@@ -13,7 +13,7 @@ The core stack is **non-negotiable**. Changing anything in this file requires an
 | Database        | PostgreSQL 17, local install (no Docker) |
 | Frontend        | React 18+ with Vite (JavaScript)         |
 | State           | Zustand (user state only)                |
-| Routing         | React Router v7 (`react-router`)         |
+| Routing         | React Router v8 (`react-router`)         |
 | Auth token      | JWT (HS256) with PyJWT, email-only sign-in |
 | Styling         | Tailwind CSS 4 with a warm Google palette |
 | Backend tests   | Pytest + FastAPI `TestClient`            |

@@ -22,7 +22,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 2.6 Commit: `Replace the X-User-Email header with a JWT bearer token`
 
-## 3. Frontend: store and API client
+## 3. Frontend: store and API client ✅
 3.1 `npm install zustand react-router`
 
 3.2 `context/userStore.js` with `persist`

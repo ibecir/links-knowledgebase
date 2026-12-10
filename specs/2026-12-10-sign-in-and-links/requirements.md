@@ -25,7 +25,7 @@ The user chose to change how identity travels: sign-in with an email now returns
 6. **Tests:** existing tests send a token instead of `X-User-Email` (fixtures in `conftest.py`); new tests for the token response, missing/malformed/expired/wrongly signed tokens, a deleted user, and the `WWW-Authenticate` header
 
 ### In scope — frontend, Phase 7 (sign-in)
-7. **Dependencies:** `zustand` and `react-router` (v7) (D4)
+7. **Dependencies:** `zustand` and `react-router` (v8, the current major) (D4)
 8. **`context/userStore.js`:** Zustand store `{token, user}` with `signIn(token, user)` and `signOut()`, persisted to `localStorage` (key `link-manager-user`)
 9. **`services/api.js`:** still the only module that calls `fetch`. It adds `Authorization: Bearer <token>` when signed in; on a `401` for a request that sent a token it calls `signOut()` (D6). New functions: `signIn(email)` and `listLinks({limit, offset})`
 10. **Routing** (`BrowserRouter` in `main.jsx`, routes in `App.jsx`):
@@ -58,7 +58,7 @@ The user chose to change how identity travels: sign-in with an email now returns
 | D1 | JWT with **PyJWT**, HS256, a secret from `JWT_SECRET`, valid **7 days** | User's choice. PyJWT is small and widely used; HS256 needs one shared secret only. |
 | D2 | The Bearer token **replaces** `X-User-Email`; missing or bad tokens get `401` | User's choice. One way to identify the caller keeps the API rules simple. `401` is the correct code for missing or invalid credentials. |
 | D3 | Sign-in stays email-only: anyone who types an address gets a token for it | User's choice, matching the mission: identity is not a security boundary. The token proves which email this browser chose, and that it chose it recently. |
-| D4 | **react-router** v7 for `/signin` and `/` | User's choice. Real URLs, and Phase 18's tabs can become routes. |
+| D4 | **react-router** v8 for `/signin` and `/` | User's choice. Real URLs, and Phase 18's tabs can become routes. |
 | D5 | The list loads 20 links per page with a **Load more** button | User's choice. Uses the Phase 5 `limit`/`offset` paging. |
 | D6 | A `401` on a request that carried a token signs the user out | The token expired or the user was deleted (for example after a DB reset); the sign-in page is the only way forward. |
 | D7 | `StatusBadge` styles only `pending` now | Phase 20 adds the other three; anything else falls back to a neutral style. |

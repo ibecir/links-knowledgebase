@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError, getHealth } from './api'
+import { useUserStore } from '../context/userStore'
+import { ApiError, getHealth, listLinks, signIn } from './api'
 
 function jsonResponse(status, body) {
   return new Response(JSON.stringify(body), {
@@ -41,5 +42,79 @@ describe('api', () => {
     expect(error).toBeInstanceOf(ApiError)
     expect(error.message).toBe('Cannot reach the API. Is the backend running?')
     expect(error.status).toBe(0)
+  })
+})
+
+describe('api with a signed-in user', () => {
+  const user = { id: 1, email: 'ana@example.com', created_at: '2026-12-10T10:00:00Z' }
+
+  it('sends no Authorization header when signed out', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { status: 'ok' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await getHealth()
+
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined()
+  })
+
+  it('sends the token as a Bearer Authorization header', async () => {
+    useUserStore.getState().signIn('tok-123', user)
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, []))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await listLinks({ limit: 20, offset: 40 })
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/links?scope=mine&limit=20&offset=40')
+    expect(options.headers.Authorization).toBe('Bearer tok-123')
+  })
+
+  it('signs the user out on a 401', async () => {
+    useUserStore.getState().signIn('expired', user)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(401, { detail: 'Invalid or expired token' })))
+
+    const error = await listLinks({ limit: 20, offset: 0 }).catch((e) => e)
+
+    expect(error.status).toBe(401)
+    expect(error.message).toBe('Invalid or expired token')
+    expect(useUserStore.getState().token).toBeNull()
+  })
+
+  it('keeps the user signed in on other errors', async () => {
+    useUserStore.getState().signIn('tok', user)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(500, { detail: 'Internal server error' })))
+
+    await listLinks({ limit: 20, offset: 0 }).catch(() => {})
+
+    expect(useUserStore.getState().token).toBe('tok')
+  })
+})
+
+describe('signIn', () => {
+  it('POSTs the email as JSON and returns the token and user', async () => {
+    const body = { access_token: 'tok', token_type: 'bearer', user: { id: 1, email: 'ana@example.com' } }
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(201, body))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(signIn('ana@example.com')).resolves.toEqual(body)
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/session')
+    expect(options.method).toBe('POST')
+    expect(options.headers['Content-Type']).toBe('application/json')
+    expect(JSON.parse(options.body)).toEqual({ email: 'ana@example.com' })
+  })
+
+  it('turns a 422 into the first field message', async () => {
+    const body = {
+      detail: 'Validation error',
+      errors: [{ loc: ['body', 'email'], msg: 'Value error, Invalid email', type: 'value_error' }],
+    }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(422, body)))
+
+    const error = await signIn('nope').catch((e) => e)
+
+    expect(error.status).toBe(422)
+    expect(error.message).toBe('Invalid email')
   })
 })
