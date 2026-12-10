@@ -79,26 +79,26 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 
 ## Sharing
 
-### Phase 14: Share with a user (API)
+### Phase 14: Share with a user (API) ✅
 - `LinkShare` model: `link_id`, `user_id` *or* `team_id` (exactly one), `permission` (`view` | `edit`)
 - `POST /api/links/{id}/shares` with `{email, permission}` (owner only; the user is created if needed; sharing with yourself is `400`)
 - `GET /api/links/{id}/shares` (not paged) and `DELETE /api/links/{id}/shares/{share_id}` (owner only)
 
-### Phase 15: Share with a team (API)
+### Phase 15: Share with a team (API) ✅
 - `POST /api/links/{id}/shares` also accepts `{team_id, permission}` (exactly one of `email`/`team_id`). The sharer must be a member of the team (`404` otherwise).
 - `409` when the same user or team already has a share; `PATCH /api/links/{id}/shares/{share_id}` changes its permission
 
-### Phase 16: Access rules
+### Phase 16: Access rules ✅
 - One `services/access.py` that works out a user's permission on a link: `owner` > `edit` > `view` > none
 - `GET`, `PATCH` and `DELETE /api/links/{id}` and the share endpoints use it: `edit` may change the title or URL, and only `owner` may delete or share (`403`)
 - Tests cover direct shares, team shares, overlapping shares and leaving a team (access is lost)
 
-### Phase 17: Shared link lists (API)
+### Phase 17: Shared link lists (API) ✅
 - `GET /api/links?scope=shared` returns other people's links shared with the user, directly or through any team
 - `GET /api/links?scope=team&team_id=…` returns every link shared with that team (members only)
 - Each link in a response includes `owner_email` and the caller's `permission`
 
-### Phase 18: Sharing UI
+### Phase 18: Sharing UI ✅
 - Navigation: **My links**, **Shared with me**, **Teams**; each team card links to its team links (`/teams/{id}`)
 - A Share dialog on owned links: pick a person (email) or a team, choose `view`/`edit`, see and change or revoke current shares
 - Edit controls appear only when the caller's permission is `edit` or `owner`; Delete and Share only for `owner`
