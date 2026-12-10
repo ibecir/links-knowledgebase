@@ -76,6 +76,13 @@ uvicorn app.main:app --reload
 - API docs: http://localhost:8000/docs
 - If port 8000 is taken, add `--port 8010` (or any free port).
 - Sign in: `POST /api/session` with `{"email": "ana@example.com"}` returns the user (`201` new, `200` existing). Other endpoints identify the user by the `X-User-Email` header, e.g. `GET /api/session/me`.
+- Links: `POST /api/links` saves a link (it starts as `pending`; the URL must be `http(s)` with a host, `422` otherwise). `GET /api/links` lists your own links, newest first (`limit` default 50, max 100; `offset` default 0):
+
+```bash
+curl -X POST localhost:8000/api/links -H 'X-User-Email: ana@example.com' \
+     -H 'Content-Type: application/json' -d '{"url": "https://example.com", "title": "Example"}'
+curl 'localhost:8000/api/links?scope=mine&limit=20&offset=0' -H 'X-User-Email: ana@example.com'
+```
 
 Run the tests (from `backend/`, with the venv active):
 

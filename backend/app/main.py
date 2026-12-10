@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
-from app.routers import health, session
+from app.routers import health, links, session
 
 logger = logging.getLogger("app")
 
@@ -24,6 +24,7 @@ app.add_middleware(
 
 app.include_router(health.router, prefix="/api")
 app.include_router(session.router, prefix="/api")
+app.include_router(links.router, prefix="/api")
 
 
 @app.exception_handler(StarletteHTTPException)

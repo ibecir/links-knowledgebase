@@ -52,6 +52,8 @@ backend/
 - **Identity.** The user's email comes in the `X-User-Email` request header, read by one `get_current_user` dependency. A request without it gets `400`, and an invalid email gets `422`. An unknown valid email gets or creates the user. Emails are trimmed and stored lowercased, and are validated with one simple regex in `services/users.py` (no `email-validator` dependency).
 - **Access control.** All link permission checks go through one module, `services/access.py`, which returns `owner`, `edit`, `view` or none. A link the user cannot access gets `404` (so its existence is not revealed). An action above the user's permission gets `403`.
 - **Conflicts.** A duplicate team member or a duplicate share gets `409`.
+- **Links.** URLs are trimmed and then stored exactly as typed. They are valid when they are at most 2048 characters, contain no spaces, use `http` or `https` and have a host, checked with `urllib.parse` in `services/links.py` (no `HttpUrl`, which rewrites the URL). Titles are optional, trimmed, at most 500 characters, and a blank title becomes `null`.
+- **Paging.** List endpoints take `limit` (default 50, 1–100) and `offset` (default 0) and return a bare JSON array, newest first.
 
 ### Data model (v1)
 
