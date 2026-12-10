@@ -39,13 +39,15 @@ NOT_FOUND = {404: {"description": "Link not found (or you have no access to it)"
 FORBIDDEN = {"edit": "You can only view this link", "owner": "Only the owner can delete this link"}
 
 
-def link_or_404(db: Session, user: User, link_id: int, needed: Permission = "view") -> tuple[Link, Permission]:
-    """The link and the caller's permission: 404 without access, 403 below `needed`."""
+def link_or_404(
+    db: Session, user: User, link_id: int, needed: Permission = "view", forbidden: str | None = None
+) -> tuple[Link, Permission]:
+    """The link and the caller's permission: 404 without access, 403 (`forbidden`) below `needed`."""
     found = get_link_with_permission(db, user, link_id)
     if found is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Link not found")
     if not at_least(found[1], needed):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, FORBIDDEN[needed])
+        raise HTTPException(status.HTTP_403_FORBIDDEN, forbidden or FORBIDDEN[needed])
     return found
 
 
