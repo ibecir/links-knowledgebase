@@ -9,7 +9,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 1.3 Commit: `Add Phase 5 create and list links spec`
 
-## 2. Service and schemas
+## 2. Service and schemas ✅
 2.1 `services/links.py`: `normalize_url`, `is_valid_url`, `create_link(db, owner, url, title) -> Link`, `list_own_links(db, owner, limit, offset) -> list[Link]`
 
 2.2 `schemas/link.py`: `LinkCreate(url, title=None)` with validators using the service helpers; `LinkRead` with `from_attributes`
