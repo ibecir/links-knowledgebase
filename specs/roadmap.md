@@ -63,19 +63,19 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 
 ## Teams
 
-### Phase 11: Team model and create/list (API)
+### Phase 11: Team model and create/list (API) ✅
 - `Team` model (`id`, `name`, `owner_id`, `created_at`) and `TeamMember` model (`team_id`, `user_id`). The owner is added as a member.
 - Team names are trimmed, 1–100 characters and unique per owner ignoring case (`409`)
 - `POST /api/teams` (`201`) and `GET /api/teams` (teams the user belongs to, newest first, not paged). Each team includes its members (`{id, email}`).
 
-### Phase 12: Team management (API)
+### Phase 12: Team management (API) ✅
 - `PATCH /api/teams/{id}` (rename) and `DELETE /api/teams/{id}`: owner only (`403` for other members, `404` for non-members)
 - `POST /api/teams/{id}/members` with `{email}` gets or creates the user (owner only, `409` if they are already a member)
 - `DELETE /api/teams/{id}/members/{user_id}`: the owner removes anyone, a member removes only themselves (leave). The owner cannot leave (`400`).
 
 ### Phase 13: Teams UI
-- A Teams page: create a team, see your teams and their members
-- For the owner: add a member by email, remove members, rename or delete the team. For members: leave.
+- A Teams page at `/teams` (linked from the header): create a team, see your teams as cards with their members
+- For the owner: add a member by email (inline), remove members, rename or delete the team. For members: leave. Deleting, removing and leaving are confirmed in a modal.
 
 ## Sharing
 

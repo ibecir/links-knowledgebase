@@ -103,7 +103,7 @@ frontend/
 
 - **Zustand** for user state (the JWT and the signed-in user), persisted to `localStorage`. Server data lives in hooks, not in a global store.
 - **One API file.** `src/services/api.js` is the only module that calls `fetch`. It adds `Authorization: Bearer <token>`, signs the user out on a `401`, and normalizes errors.
-- **Routing.** `react-router` with `/signin` and `/` (My links); signed-out users are redirected to `/signin`.
+- **Routing.** `react-router` with `/signin`, `/` (My links) and `/teams` (Teams), with header links between the two pages; signed-out users are redirected to `/signin`.
 - **Async states.** Every async operation shows a loading state and a readable error state.
 - **Mobile-first.** Write base styles for small screens and add `sm:`/`md:` breakpoints to scale up.
 - **Minimal UI.** No component library, no animations beyond simple transitions.
