@@ -42,7 +42,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 4.4 Commit: `Add the sign-in page, routes and Switch user`
 
-## 5. Frontend: My links list (Phase 8)
+## 5. Frontend: My links list (Phase 8) ✅
 5.1 `hooks/useLinks.js`
 
 5.2 `components/StatusBadge.jsx`, `components/LinkCard.jsx`
