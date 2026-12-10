@@ -150,3 +150,52 @@ describe('LinkForm', () => {
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('LinkForm in edit mode', () => {
+  const link = { id: 7, url: 'https://example.com/a', title: 'Old title', status: 'pending' }
+
+  it('starts with the link values and a Save changes button', () => {
+    renderForm({ link })
+
+    expect(screen.getByLabelText('URL')).toHaveValue('https://example.com/a')
+    expect(screen.getByLabelText(/Title/)).toHaveValue('Old title')
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
+  })
+
+  it('PATCHes the link and reports the saved version', async () => {
+    signInAs()
+    const saved = { ...link, url: 'https://example.com/b', title: null }
+    const fetchMock = mockFetch(() => jsonResponse(200, saved))
+    const { onSaved } = renderForm({ link })
+
+    fill('example.com/b', '  ')
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await vi.waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved))
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/links/7')
+    expect(options.method).toBe('PATCH')
+    expect(JSON.parse(options.body)).toEqual({ url: 'https://example.com/b', title: '  ' })
+  })
+
+  it('sends nothing when nothing changed', () => {
+    const fetchMock = mockFetch(() => jsonResponse(200, link))
+    const { onSaved } = renderForm({ link: { ...link, title: null } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(onSaved).toHaveBeenCalledWith({ ...link, title: null })
+  })
+
+  it('checks the URL like when adding', () => {
+    const fetchMock = mockFetch(() => jsonResponse(200, link))
+    renderForm({ link })
+
+    fill('ftp://example.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(screen.getByText('Use an http:// or https:// URL')).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import LinkCard from './LinkCard'
 
 const base = {
@@ -35,5 +35,26 @@ describe('LinkCard', () => {
     render(<LinkCard link={{ ...base, title: null }} />)
 
     expect(screen.getByRole('link', { name: base.url })).toBeInTheDocument()
+  })
+})
+
+describe('LinkCard actions', () => {
+  it('shows no buttons without handlers', () => {
+    render(<LinkCard link={base} />)
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('calls onEdit and onDelete with the link; the buttons are named after it', () => {
+    const onEdit = vi.fn()
+    const onDelete = vi.fn()
+    render(<LinkCard link={{ ...base, title: null }} onEdit={onEdit} onDelete={onDelete} />)
+
+    fireEvent.click(screen.getByRole('button', { name: `Edit ${base.url}` }))
+    fireEvent.click(screen.getByRole('button', { name: `Delete ${base.url}` }))
+
+    expect(onEdit).toHaveBeenCalledWith({ ...base, title: null })
+    expect(onDelete).toHaveBeenCalledWith({ ...base, title: null })
+    expect(screen.getByRole('button', { name: `Edit ${base.url}` })).toHaveTextContent('Edit')
   })
 })

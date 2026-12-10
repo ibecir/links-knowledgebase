@@ -66,3 +66,13 @@ export function listLinks({ limit, offset }) {
 export function createLink({ url, title }) {
   return request('/links', { method: 'POST', json: { url, title } })
 }
+
+// Partial update; returns the updated link.
+export function updateLink(id, changes) {
+  return request(`/links/${id}`, { method: 'PATCH', json: changes })
+}
+
+// Resolves to null (204 No Content).
+export function deleteLink(id) {
+  return request(`/links/${id}`, { method: 'DELETE' })
+}

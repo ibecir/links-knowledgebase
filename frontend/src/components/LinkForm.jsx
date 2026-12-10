@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { createLink } from '../services/api'
+import { createLink, updateLink } from '../services/api'
 
 const MAX_URL_LENGTH = 2048
 const MAX_TITLE_LENGTH = 500
@@ -40,9 +40,10 @@ const input =
 const button =
   'rounded-lg px-4 py-2 text-sm font-medium transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
 
-export default function LinkForm({ onSaved, onCancel, onSavingChange = () => {} }) {
-  const [url, setUrl] = useState('')
-  const [title, setTitle] = useState('')
+// Adds a link, or edits `link` when it is given.
+export default function LinkForm({ link = null, onSaved, onCancel, onSavingChange = () => {} }) {
+  const [url, setUrl] = useState(link?.url ?? '')
+  const [title, setTitle] = useState(link?.title ?? '')
   const [errors, setErrors] = useState({ url: null, title: null })
   const [saving, setSaving] = useState(false)
   const [apiError, setApiError] = useState(null)
@@ -61,11 +62,19 @@ export default function LinkForm({ onSaved, onCancel, onSavingChange = () => {} 
     setApiError(null)
     if (found.url || found.title) return
 
+    // Editing without a change: nothing to send.
+    if (link && preparedUrl === link.url && (title.trim() || null) === (link.title ?? null)) {
+      onSaved(link)
+      return
+    }
+
     setBusy(true)
     try {
-      const link = await createLink({ url: preparedUrl, title })
+      const saved = link
+        ? await updateLink(link.id, { url: preparedUrl, title })
+        : await createLink({ url: preparedUrl, title })
       setBusy(false)
-      onSaved(link)
+      onSaved(saved)
     } catch (error) {
       setBusy(false)
       setApiError(error.message)
@@ -143,7 +152,7 @@ export default function LinkForm({ onSaved, onCancel, onSavingChange = () => {} 
           Cancel
         </button>
         <button type="submit" disabled={saving} className={`${button} bg-primary text-surface hover:opacity-90`}>
-          {saving ? 'Saving…' : 'Add link'}
+          {saving ? 'Saving…' : link ? 'Save changes' : 'Add link'}
         </button>
       </div>
     </form>

@@ -62,5 +62,14 @@ export function useLinks() {
     setState((s) => (s.status === 'ready' ? { ...s, links: [link, ...s.links] } : s))
   }, [])
 
-  return { ...state, retry: load, loadMore, addLink }
+  // An edited link stays in place: the list is ordered by created_at, which does not change.
+  const replaceLink = useCallback((link) => {
+    setState((s) => ({ ...s, links: s.links.map((l) => (l.id === link.id ? link : l)) }))
+  }, [])
+
+  const removeLink = useCallback((id) => {
+    setState((s) => ({ ...s, links: s.links.filter((l) => l.id !== id) }))
+  }, [])
+
+  return { ...state, retry: load, loadMore, addLink, replaceLink, removeLink }
 }

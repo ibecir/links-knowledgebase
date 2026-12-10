@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { useUserStore } from '../context/userStore'
-import { ApiError, createLink, getHealth, listLinks, signIn } from './api'
+import { ApiError, createLink, deleteLink, getHealth, listLinks, signIn, updateLink } from './api'
 
 function jsonResponse(status, body) {
   return new Response(JSON.stringify(body), {
@@ -133,5 +133,32 @@ describe('createLink', () => {
     expect(options.method).toBe('POST')
     expect(options.headers.Authorization).toBe('Bearer tok')
     expect(JSON.parse(options.body)).toEqual({ url: 'https://example.com', title: 'Ex' })
+  })
+})
+
+describe('updateLink and deleteLink', () => {
+  it('PATCHes the changes to /links/{id}', async () => {
+    const link = { id: 7, url: 'https://new.example', title: null, status: 'pending' }
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, link))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(updateLink(7, { url: 'https://new.example', title: '' })).resolves.toEqual(link)
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/links/7')
+    expect(options.method).toBe('PATCH')
+    expect(JSON.parse(options.body)).toEqual({ url: 'https://new.example', title: '' })
+  })
+
+  it('DELETEs /links/{id} and resolves to null on 204', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(deleteLink(7)).resolves.toBeNull()
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/links/7')
+    expect(options.method).toBe('DELETE')
+    expect(options.body).toBeUndefined()
   })
 })

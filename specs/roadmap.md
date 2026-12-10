@@ -54,11 +54,11 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 - A `useLinks` hook with loading, error and empty states
 - A mobile-first list of `LinkCard`s with a `StatusBadge`
 
-### Phase 9: Add link UI
+### Phase 9: Add link UI ✅
 - An "Add link" button opens a `LinkForm` in a modal, with client-side URL validation (`https://` is added when there is no scheme); the new link appears at the top as `pending`
 
 ### Phase 10: Edit and delete UI
-- Inline edit of the title or URL, and delete with confirmation
+- Edit the title or URL in the same modal `LinkForm` used for adding, and delete after a confirmation modal
 - Loading and error feedback on each action
 
 ## Teams
