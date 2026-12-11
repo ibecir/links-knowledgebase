@@ -2,7 +2,7 @@
 
 The work is ordered in very small phases. Each phase is a thin slice that can be demoed. Finish one phase, including its tests, before starting the next.
 
-v1 is **Phases 0–19**: links, teams and sharing. Phase 20 deploys v1 to Render. Phases 21 and later cover the RAG knowledge base and MCP.
+v1 is **Phases 0–19**: links, teams and sharing. Phase 20 deploys v1 to Render and Phase 20b automates that deploy with GitHub Actions. Phases 21 and later cover the RAG knowledge base and MCP.
 
 ## Foundation
 
@@ -104,16 +104,21 @@ v1 is **Phases 0–19**: links, teams and sharing. Phase 20 deploys v1 to Render
 - Edit controls appear only when the caller's permission is `edit` or `owner`; Delete and Share only for `owner`
 - Phases 14–18 ship on one branch and one PR
 
-### Phase 19: v1 polish and run instructions
+### Phase 19: v1 polish and run instructions ✅
 - Responsive check on a phone and a desktop, empty-state copy, focus styles; fix what it finds (full email in the phone header, wrapping long names, larger tap targets, Share dialog focus)
 - The README covers the full setup in a Quick start: DB → migrations → backend → frontend → tests, plus a short demo script with two emails and one team
 
 ## Deploy
 
-### Phase 20: Deploy v1 to Render with Terraform
+### Phase 20: Deploy v1 to Render with Terraform ✅
 - `infra/` holds Terraform for Render's free tier: a PostgreSQL 17 database, the FastAPI web service and the React static site, built from `main`
 - The API runs `alembic upgrade head` on start; `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS` and `VITE_API_URL` are wired by Terraform, with no secret in the repo
 - The README explains the one-time Render setup, `terraform apply`, checking the live app and `terraform destroy`
+
+### Phase 20b: Test, apply and deploy from GitHub Actions
+- Every pull request runs the backend and frontend tests and checks the Terraform files (`fmt`, `validate`)
+- Every merge to `main` runs the same checks, then deploys that exact commit to Render through its API and waits until it is live; a failed check ships nothing
+- Render's own auto-deploy is turned off; `terraform apply` stays manual, with local state
 
 ## Knowledge base (RAG)
 

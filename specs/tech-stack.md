@@ -19,6 +19,7 @@ The core stack is **non-negotiable**. Changing anything in this file requires an
 | Backend tests   | Pytest + FastAPI `TestClient` (on `httpx2`) |
 | Frontend tests  | Vitest + React Testing Library           |
 | Deployment      | Render free tier, managed by Terraform (`render-oss/render` provider) |
+| CI/CD           | GitHub Actions: tests → Render deploy on every merge to `main` |
 
 ## Backend
 
@@ -145,11 +146,20 @@ The status badges are `pending` in yellow, `processing` in blue, `ready` in gree
 
 - **Render, free tier**, described in Terraform (≥ 1.6) in `infra/`, with the `render-oss/render` provider and `hashicorp/random`. Nothing is created by hand in the Render dashboard except the account, the GitHub connection and the API key.
 - Three resources in one region: a **Render Postgres 17** database (`plan = "free"`), the API as a **web service** on the native Python runtime (`plan = "free"`, `root_directory = "backend"`) and the app as a **static site** (`root_directory = "frontend"`, `publish_path = "dist"`, rewrite `/*` → `/index.html` for `react-router`). Still **no Docker**.
-- Render builds from `main` and redeploys on every merge (`auto_deploy`). Terraform owns the infrastructure, not the code releases.
+- Releases come from CI, not from Render: `auto_deploy = false` (changed 2026-12-11, Phase 20b). See **CI/CD** below.
 - Free plans have no pre-deploy command, so the API's start command runs `alembic upgrade head` before `uvicorn`.
 - Terraform wires the settings: `DATABASE_URL` (the internal connection string, rewritten to `postgresql+psycopg://`), `JWT_SECRET` (`random_password`), `CORS_ORIGINS` (the app URL) and `VITE_API_URL` (the API URL + `/api`, baked in at build time).
-- Credentials come from `RENDER_API_KEY` and `RENDER_OWNER_ID` in the shell. The Terraform state is local and gitignored, because it holds the database password and the JWT secret.
+- Credentials come from `RENDER_API_KEY` and `RENDER_OWNER_ID` in the shell. The Terraform state is local and gitignored, because it holds the database password and the JWT secret. `terraform apply` runs by hand, never in CI.
 - Free-tier limits we accept: the API sleeps after 15 minutes idle (about a minute to wake), and the free database expires 30 days after creation (it can be recreated with `terraform apply -replace=render_postgres.db`).
+
+## CI/CD (added 2026-12-11, Phase 20b)
+
+- **GitHub Actions**, one workflow: `.github/workflows/deploy.yml`.
+- **Pull requests:** backend `pytest` and frontend `vitest` + `vite build`; `terraform fmt -check` and `validate` (no state, no credentials). Nothing is changed.
+- **Merge to `main`:** the same checks, then a deploy of that exact commit (`github.sha`) for the API and then the app through Render's API (`POST /v1/services/{id}/deploys`), waiting until both are `live` and `GET /api/health` answers. A failed check stops the deploy, so broken code never ships. Runs never overlap (`concurrency`).
+- **No Terraform runs in CI** and the state stays local (decided 2026-12-11: HCP Terraform is unavailable, and infrastructure changes are rare). Infrastructure changes are applied by hand with `terraform apply`; code releases go through CI.
+- **Test database in CI:** a `postgres:17` service container on the runner. That is CI only; local development still has no Docker.
+- **Secret:** `RENDER_API_KEY`. **Variables** (not secret, from `terraform output`): `RENDER_API_SERVICE_ID`, `RENDER_APP_SERVICE_ID`, `API_URL`, `APP_URL`.
 
 ## Explicitly not used
 
