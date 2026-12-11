@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 
 class Link(Base):
-    """A URL saved by its owner. Only `pending` is allowed until Phase 20."""
+    """A URL saved by its owner. Only `pending` is allowed until Phase 21."""
 
     __tablename__ = "links"
     __table_args__ = (CheckConstraint("status IN ('pending')", name="ck_links_status"),)

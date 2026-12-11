@@ -2,7 +2,7 @@
 
 The work is ordered in very small phases. Each phase is a thin slice that can be demoed. Finish one phase, including its tests, before starting the next.
 
-v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the RAG knowledge base and MCP.
+v1 is **Phases 0–19**: links, teams and sharing. Phase 20 deploys v1 to Render. Phases 21 and later cover the RAG knowledge base and MCP.
 
 ## Foundation
 
@@ -108,35 +108,42 @@ v1 is **Phases 0–19**: links, teams and sharing. Phases 20 and later cover the
 - Responsive check on a phone and a desktop, empty-state copy, focus styles; fix what it finds (full email in the phone header, wrapping long names, larger tap targets, Share dialog focus)
 - The README covers the full setup in a Quick start: DB → migrations → backend → frontend → tests, plus a short demo script with two emails and one team
 
+## Deploy
+
+### Phase 20: Deploy v1 to Render with Terraform
+- `infra/` holds Terraform for Render's free tier: a PostgreSQL 17 database, the FastAPI web service and the React static site, built from `main`
+- The API runs `alembic upgrade head` on start; `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS` and `VITE_API_URL` are wired by Terraform, with no secret in the repo
+- The README explains the one-time Render setup, `terraform apply`, checking the live app and `terraform destroy`
+
 ## Knowledge base (RAG)
 
-### Phase 20: Status lifecycle
+### Phase 21: Status lifecycle
 - Allow the statuses `pending → processing → ready | failed`
 - The `StatusBadge` shows all four
 
-### Phase 21: RAG client service
+### Phase 22: RAG client service
 - `services/rag_client.py` wraps the external RAG API (base URL and key in config)
 - Mocked in tests
 
-### Phase 22: Send a link to RAG
+### Phase 23: Send a link to RAG
 - `POST /links/{id}/ingest` (owner or `edit`) sets `processing`, calls RAG, then sets `ready` or `failed`
 - An "Ingest" or "Retry" button in the UI
 
-### Phase 23: Automatic ingestion
+### Phase 24: Automatic ingestion
 - A new link is queued for ingestion in the background after it is created
 
-### Phase 24: Ask the knowledge base
+### Phase 25: Ask the knowledge base
 - `POST /ask` with `{question, scope: "mine" | "team" | "all", team_id?}` returns an answer and the source links
 - Sources are limited to links the user can access within the chosen scope, using `services/access.py`
 - An "Ask" page: a scope picker, a question box, the answer and the cited links
 
 ## MCP
 
-### Phase 25: MCP server
+### Phase 26: MCP server
 - Expose the tools `add_link`, `list_links(scope)`, `share_link`, `list_teams` and `ask(scope)`, with the user's email as a parameter
 - They reuse the existing `services/`, with no duplicated logic and no bypassing of the access rules
 
-### Phase 26: MCP docs and test
+### Phase 27: MCP docs and test
 - Instructions for connecting from an MCP client (such as Claude) and a smoke test
 
 ## Rules for every phase

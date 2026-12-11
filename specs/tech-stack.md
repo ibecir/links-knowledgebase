@@ -18,6 +18,7 @@ The core stack is **non-negotiable**. Changing anything in this file requires an
 | Styling         | Tailwind CSS 4 with a warm Google palette |
 | Backend tests   | Pytest + FastAPI `TestClient` (on `httpx2`) |
 | Frontend tests  | Vitest + React Testing Library           |
+| Deployment      | Render free tier, managed by Terraform (`render-oss/render` provider) |
 
 ## Backend
 
@@ -72,7 +73,7 @@ backend/
 
 - `link_shares` has a CHECK constraint so that exactly one of `user_id`/`team_id` is set (`ck_link_shares_one_target`), a CHECK on `permission` (`ck_link_shares_permission`), unique constraints on `(link_id, user_id)` and `(link_id, team_id)`, and indexes on `user_id` and `team_id`. All three foreign keys use `ON DELETE CASCADE`.
 - Deleting a link or a team cascades to its shares and memberships.
-- `links`: `url` is `varchar(2048)`, `title` is `varchar(500)` (nullable), `status` is `varchar(20)` (default `pending`) guarded by the CHECK constraint `ck_links_status`. The CHECK allows only `pending` until Phase 20 widens it to `processing`, `ready` and `failed`. `owner_id` is indexed and uses `ON DELETE CASCADE`. `updated_at` is set by the DB on insert and by SQLAlchemy (`onupdate`) on every update. The same owner may save a URL more than once.
+- `links`: `url` is `varchar(2048)`, `title` is `varchar(500)` (nullable), `status` is `varchar(20)` (default `pending`) guarded by the CHECK constraint `ck_links_status`. The CHECK allows only `pending` until Phase 21 widens it to `processing`, `ready` and `failed`. `owner_id` is indexed and uses `ON DELETE CASCADE`. `updated_at` is set by the DB on insert and by SQLAlchemy (`onupdate`) on every update. The same owner may save a URL more than once.
 - `teams`: `name` is `varchar(100)`; `owner_id` uses `ON DELETE CASCADE`; the unique index `uq_teams_owner_lower_name` on `(owner_id, lower(name))`. `team_members`: both keys use `ON DELETE CASCADE`, and `user_id` is indexed. The owner is always a member.
 
 ### `.env.example`
@@ -139,6 +140,16 @@ The status badges are `pending` in yellow, `processing` in blue, `ready` in gree
 - **No Docker.** PostgreSQL runs locally on `localhost:5432` (e.g. Homebrew). The backend runs with `uvicorn` and the frontend with `npm run dev`.
 - **Tests:** backend `pytest` with FastAPI's `TestClient`, which runs on `httpx2` (Starlette 1.10 deprecated plain `httpx` for it; changed 2026-12-10) on the same local `linkmanager` database (no separate test DB). The test session runs `alembic upgrade head` first, and each test runs inside a transaction that is rolled back, so no data is left behind, frontend `vitest`.
 - A root `README.md` gives the run instructions for the DB, backend and frontend.
+
+## Deployment (added 2026-12-11, Phase 20)
+
+- **Render, free tier**, described in Terraform (≥ 1.6) in `infra/`, with the `render-oss/render` provider and `hashicorp/random`. Nothing is created by hand in the Render dashboard except the account, the GitHub connection and the API key.
+- Three resources in one region: a **Render Postgres 17** database (`plan = "free"`), the API as a **web service** on the native Python runtime (`plan = "free"`, `root_directory = "backend"`) and the app as a **static site** (`root_directory = "frontend"`, `publish_path = "dist"`, rewrite `/*` → `/index.html` for `react-router`). Still **no Docker**.
+- Render builds from `main` and redeploys on every merge (`auto_deploy`). Terraform owns the infrastructure, not the code releases.
+- Free plans have no pre-deploy command, so the API's start command runs `alembic upgrade head` before `uvicorn`.
+- Terraform wires the settings: `DATABASE_URL` (the internal connection string, rewritten to `postgresql+psycopg://`), `JWT_SECRET` (`random_password`), `CORS_ORIGINS` (the app URL) and `VITE_API_URL` (the API URL + `/api`, baked in at build time).
+- Credentials come from `RENDER_API_KEY` and `RENDER_OWNER_ID` in the shell. The Terraform state is local and gitignored, because it holds the database password and the JWT secret.
+- Free-tier limits we accept: the API sleeps after 15 minutes idle (about a minute to wake), and the free database expires 30 days after creation (it can be recreated with `terraform apply -replace=render_postgres.db`).
 
 ## Explicitly not used
 
