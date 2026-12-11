@@ -12,3 +12,13 @@ output "cors_origin" {
   description = "The origin the API accepts (CORS_ORIGINS)."
   value       = local.frontend_url
 }
+
+output "api_service_id" {
+  description = "Render service id of the API (srv-…), used by the deploy job."
+  value       = render_web_service.api.id
+}
+
+output "app_service_id" {
+  description = "Render service id of the static site (srv-…), used by the deploy job."
+  value       = render_static_site.app.id
+}

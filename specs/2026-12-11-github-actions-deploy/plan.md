@@ -9,7 +9,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 1.3 Commits: `Add Phase 20b to the roadmap and tech stack`, `Add Phase 20b GitHub Actions deploy spec`
 
-## 2. Terraform
+## 2. Terraform ✅
 2.1 `versions.tf`: `cloud {}` block, workspace `link-manager-prod` (organization from `TF_CLOUD_ORGANIZATION`)
 
 2.2 `main.tf`: `auto_deploy = false` on the API and the app

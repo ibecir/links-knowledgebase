@@ -45,7 +45,7 @@ resource "render_web_service" "api" {
     native_runtime = {
       repo_url      = var.repo_url
       branch        = var.branch
-      auto_deploy   = true
+      auto_deploy   = false # GitHub Actions deploys each tested commit (see .github/workflows/deploy.yml)
       runtime       = "python"
       build_command = "pip install -r requirements.txt"
     }
@@ -64,7 +64,7 @@ resource "render_static_site" "app" {
   name           = local.app_name
   repo_url       = var.repo_url
   branch         = var.branch
-  auto_deploy    = true
+  auto_deploy    = false # deployed by GitHub Actions
   root_directory = "frontend"
   build_command  = "npm ci && npm run build"
   publish_path   = "dist"
