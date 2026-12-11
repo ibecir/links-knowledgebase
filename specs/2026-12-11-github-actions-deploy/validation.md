@@ -1,11 +1,11 @@
-# Phase 20b: Test, apply and deploy from GitHub Actions — Validation
+# Phase 20b: Test and deploy from GitHub Actions — Validation
 
 The branch can merge when **every** check below passes.
 
 ## A. Structure
 - [ ] No application change: `git diff main --stat -- backend frontend` is empty
 - [ ] No secret committed: no API key, token or password in `git diff main`; `git status` shows no `*.tfstate`, `*.tfvars` or `.terraform/`
-- [ ] No organization name or account id hard-coded in `infra/` or the workflow
+- [ ] No `cloud {}` or `backend` block in `infra/`; the state stays local
 
 ## B. Terraform (no account needed)
 ```bash
@@ -16,10 +16,8 @@ terraform init -backend=false && terraform validate
 - [ ] Both pass
 
 ## C. Workflow
-```bash
-actionlint .github/workflows/deploy.yml
-```
-- [ ] No findings
+- [ ] `deploy.yml` parses as YAML; `deploy` needs `test` and `terraform-check` and runs only on `push`
+- [ ] `bash -n .github/scripts/render-deploy.sh` passes, and the script fails with a clear message when the service id or `RENDER_API_KEY` is missing
 
 ## D. Existing tests
 ```bash
@@ -29,11 +27,11 @@ cd ../frontend && npm test && npm run build
 - [ ] All pass
 
 ## E. Live (the user, after the one-time setup in requirements.md)
-- [ ] `terraform init -migrate-state` moved the state to HCP; `terraform plan` locally shows only `auto_deploy` true → false on the API and the app
-- [ ] On the pull request: `test` and `terraform` are green, and the plan in the `terraform` job log shows `0 to add, 2 to change, 0 to destroy`
-- [ ] After the merge: the run applies, deploys both services, waits for `live`, and the health check passes
-- [ ] The Render dashboard shows the new deploys triggered by the API for the merged commit, and no extra auto-deploy
-- [ ] A pull request with a failing test stops at `test`: `terraform` and `deploy` do not run
+- [ ] The local `terraform plan` shows only `auto_deploy` true → false on the API and the app plus the two new outputs; `apply` makes those changes
+- [ ] On the pull request: `test` and `terraform-check` are green; `deploy` is skipped
+- [ ] After the merge: `deploy` deploys the API, then the app, waits for `live`, and the health check passes
+- [ ] The Render dashboard shows deploys of the merged commit triggered by the API, and no auto-deploy
+- [ ] A pull request with a failing test is red, and nothing deploys
 
 ## F. Hand-over
 - [ ] Commits follow the `plan.md` groups with imperative subjects

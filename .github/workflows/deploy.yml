@@ -1,6 +1,7 @@
-# Pull requests: tests + terraform plan. Merge to main: tests → terraform apply → deploy that commit to Render.
-# A failure at any step stops everything after it, so untested code never ships.
-# Secrets: TF_API_TOKEN, RENDER_API_KEY, RENDER_OWNER_ID. Variable: TF_CLOUD_ORGANIZATION.
+# Pull requests: tests + Terraform checks. Merge to main: the same, then deploy that commit to Render.
+# A failure stops the deploy, so untested code never ships.
+# Terraform itself (apply) stays manual on the laptop, with local state; see README → CI/CD.
+# Secret: RENDER_API_KEY. Variables: RENDER_API_SERVICE_ID, RENDER_APP_SERVICE_ID, API_URL, APP_URL.
 name: Test and deploy
 
 on:
@@ -11,7 +12,7 @@ on:
 permissions:
   contents: read
 
-# Never two applies or deploys at once; a newer run waits instead of cancelling one halfway.
+# Never two deploys at once; a newer run waits instead of cancelling one halfway.
 concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: false
@@ -65,73 +66,41 @@ jobs:
           npm test
           npm run build
 
-  terraform:
-    needs: test
-    # Pull requests from forks get no secrets, so they stop after the tests.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+  # Checks the Terraform files only: no state, no credentials, nothing is changed.
+  terraform-check:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: infra
-    env:
-      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
-      TF_IN_AUTOMATION: "true"
-      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-      RENDER_OWNER_ID: ${{ secrets.RENDER_OWNER_ID }}
-    outputs:
-      api_service_id: ${{ steps.outputs.outputs.api_service_id }}
-      app_service_id: ${{ steps.outputs.outputs.app_service_id }}
-      api_url: ${{ steps.outputs.outputs.api_url }}
-      app_url: ${{ steps.outputs.outputs.app_url }}
     steps:
       - uses: actions/checkout@v7
-
       - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "~1.17.0"
-          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
-          terraform_wrapper: false # keeps `terraform output -raw` clean
-
       - run: terraform fmt -check -recursive
-      - run: terraform init -input=false
+      - run: terraform init -backend=false -input=false
       - run: terraform validate
 
-      - name: Plan
-        if: github.event_name == 'pull_request'
-        run: terraform plan -input=false -lock-timeout=5m
-
-      - name: Apply
-        if: github.event_name == 'push'
-        run: terraform apply -input=false -auto-approve -lock-timeout=5m
-
-      - name: Read outputs
-        id: outputs
-        if: github.event_name == 'push'
-        run: |
-          for name in api_service_id app_service_id api_url app_url; do
-            echo "${name}=$(terraform output -raw "$name")" >> "$GITHUB_OUTPUT"
-          done
-
   deploy:
-    needs: terraform
+    needs: [test, terraform-check]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: ${{ needs.terraform.outputs.app_url }}
+      url: ${{ vars.APP_URL }}
     env:
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
     steps:
       - uses: actions/checkout@v7
 
-      # The API first: the app is useless without it, and a failed API deploy keeps the old app live too.
+      # The API first: if it fails, the old app stays live next to the old API.
       - name: Deploy the API
-        run: .github/scripts/render-deploy.sh "${{ needs.terraform.outputs.api_service_id }}" "${{ github.sha }}"
+        run: .github/scripts/render-deploy.sh "${{ vars.RENDER_API_SERVICE_ID }}" "${{ github.sha }}"
 
       - name: Deploy the app
-        run: .github/scripts/render-deploy.sh "${{ needs.terraform.outputs.app_service_id }}" "${{ github.sha }}"
+        run: .github/scripts/render-deploy.sh "${{ vars.RENDER_APP_SERVICE_ID }}" "${{ github.sha }}"
 
       - name: Health check
         run: |
           curl --silent --show-error --fail --retry 5 --retry-delay 10 --retry-all-errors --max-time 90 \
-            "${{ needs.terraform.outputs.api_url }}/api/health"
+            "${{ vars.API_URL }}/api/health"

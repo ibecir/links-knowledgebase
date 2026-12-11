@@ -1,4 +1,4 @@
-# Phase 20b: Test, apply and deploy from GitHub Actions — Plan
+# Phase 20b: Test and deploy from GitHub Actions — Plan
 
 See [requirements.md](requirements.md) for the scope and decisions, and [validation.md](validation.md) for the merge checks.
 
@@ -23,7 +23,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 ## 3. Workflow ✅
 3.1 `.github/workflows/deploy.yml`: jobs `test`, `terraform`, `deploy`; `.github/scripts/render-deploy.sh` triggers one deploy and waits for `live`
 
-3.2 Lint the workflow (`actionlint`)
+3.2 Check the workflow (YAML parse, `bash -n`; `actionlint` was not available)
 
 3.3 Commit: `Add GitHub Actions pipeline: test, apply, deploy`
 
@@ -31,3 +31,14 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 4.1 Update **Deploy to Render** and add **CI/CD** (pipeline, secrets, state migration)
 
 4.2 Commit: `Document the GitHub Actions deploy`
+
+## 5. Drop HCP Terraform ✅
+HCP Terraform is unavailable (suspended in December 2026), so Terraform leaves CI and the state stays local (requirements D1). This replaces 2.1 and the `terraform` job from 3.1.
+
+5.1 `versions.tf`: remove the `cloud {}` block
+
+5.2 Workflow: replace the `terraform` job with `terraform-check` (`fmt`, `validate`, no state); `deploy` reads the service ids and URLs from GitHub variables; the script fails clearly when they or `RENDER_API_KEY` are missing
+
+5.3 Specs and README: no HCP, one secret and four variables
+
+5.4 Commit: `Drop HCP Terraform and deploy from CI without Terraform state`

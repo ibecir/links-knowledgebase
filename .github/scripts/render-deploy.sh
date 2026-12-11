@@ -4,8 +4,16 @@
 # Needs RENDER_API_KEY in the environment. Exits non-zero if the deploy fails or times out.
 set -euo pipefail
 
-service_id="$1"
-commit="$2"
+service_id="${1:-}"
+commit="${2:-}"
+if [[ -z "$service_id" || -z "$commit" ]]; then
+  echo "::error::Missing service id or commit. Set the GitHub variables RENDER_API_SERVICE_ID and RENDER_APP_SERVICE_ID (terraform output in infra/)."
+  exit 1
+fi
+if [[ -z "${RENDER_API_KEY:-}" ]]; then
+  echo "::error::RENDER_API_KEY is not set (GitHub secret)."
+  exit 1
+fi
 api="https://api.render.com/v1/services/${service_id}/deploys"
 auth=(-H "Authorization: Bearer ${RENDER_API_KEY}" -H "Accept: application/json")
 timeout_seconds=1200 # 20 minutes: the free plan builds slowly

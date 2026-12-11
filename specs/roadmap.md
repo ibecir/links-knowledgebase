@@ -116,9 +116,9 @@ v1 is **Phases 0–19**: links, teams and sharing. Phase 20 deploys v1 to Render
 - The README explains the one-time Render setup, `terraform apply`, checking the live app and `terraform destroy`
 
 ### Phase 20b: Test, apply and deploy from GitHub Actions
-- Every pull request runs the backend and frontend tests and a `terraform plan`
-- Every merge to `main` runs the tests, then `terraform apply`, then deploys that exact commit to Render through its API and waits until it is live; a failure at any step ships nothing
-- The Terraform state moves to HCP Terraform (free, local execution mode) so CI and the laptop share it; Render's own auto-deploy is turned off
+- Every pull request runs the backend and frontend tests and checks the Terraform files (`fmt`, `validate`)
+- Every merge to `main` runs the same checks, then deploys that exact commit to Render through its API and waits until it is live; a failed check ships nothing
+- Render's own auto-deploy is turned off; `terraform apply` stays manual, with local state
 
 ## Knowledge base (RAG)
 

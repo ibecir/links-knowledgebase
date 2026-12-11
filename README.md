@@ -113,20 +113,18 @@ The defaults are the API on `8000` and the app on `5173`. If either port is take
 
 ## Deploy to Render (Terraform)
 
-The `infra/` folder describes the whole deployment in Terraform, on Render's free tier: a PostgreSQL 17 database, the API (FastAPI on Render's Python runtime) and the app (a static site). No Docker. Every merge to `main` is tested, applied and deployed by GitHub Actions (see [CI/CD](#cicd-github-actions)); Render does not deploy on its own.
+The `infra/` folder describes the whole deployment in Terraform, on Render's free tier: a PostgreSQL 17 database, the API (FastAPI on Render's Python runtime) and the app (a static site). No Docker. You run `terraform apply` by hand for infrastructure changes; every merge to `main` is tested and deployed by GitHub Actions (see [CI/CD](#cicd-github-actions)). Render does not deploy on its own.
 
 ### One-time setup
 1. Create a [Render](https://render.com) account and connect GitHub (**Account settings → Git**), granting access to this repository.
 2. Create an API key: **Account settings → API keys**.
 3. Find your owner id: the `tea-…` id in the workspace URL or **Workspace settings** (or `usr-…` for a personal account).
 4. Install Terraform: `brew install terraform` (1.6 or newer).
-5. The state lives in HCP Terraform: create a free account and organization at [app.terraform.io](https://app.terraform.io), then run `terraform login`.
 
 ### Create everything
 ```bash
 export RENDER_API_KEY=rnd_...      # never commit these
 export RENDER_OWNER_ID=tea-...
-export TF_CLOUD_ORGANIZATION=<your-hcp-org>
 cd infra
 terraform init
 terraform plan                     # 4 resources to add: db, JWT secret, api, app
@@ -154,7 +152,7 @@ Open `app_url`, sign in, add a link, then reload `/teams` to check that deep lin
 
 Migrations run on every API start (`alembic upgrade head && uvicorn …`), because free plans have no pre-deploy command.
 
-The state lives in the HCP Terraform workspace `link-manager-prod` (created by the first `terraform init`; set its execution mode to **Local**). It holds the database password and the JWT secret, so it never goes in the repo. The laptop and CI share it, and HCP locks it so two applies never overlap.
+The state (`infra/terraform.tfstate`) is local and gitignored: it holds the database password and the JWT secret. Keep it (and back it up); without it Terraform no longer knows the resources. CI never runs Terraform, so it does not need the state.
 
 ### Free-tier limits
 - The API sleeps after 15 minutes without traffic; the first request then takes about a minute.
@@ -173,30 +171,28 @@ cd infra && terraform destroy
 | Job | Pull request | Merge to `main` |
 |---|---|---|
 | `test` | `pytest` (against a PostgreSQL 17 service), `npm test`, `npm run build` | same |
-| `terraform` | `fmt -check`, `validate`, `plan` (read it in the job log) | `apply` |
+| `terraform-check` | `terraform fmt -check` and `validate` (no state, no credentials) | same |
 | `deploy` | — | deploys the merged commit to the API, then the app, waits until both are live, then checks `/api/health` |
 
-Each job runs only if the one before it passed, so a failing test ships nothing. Pull requests from forks stop after `test` (they get no secrets).
+`deploy` runs only if both checks passed, so a failing test ships nothing. Terraform never runs `apply` in CI: infrastructure changes stay a manual `terraform apply` on your machine.
 
 ### One-time setup
-1. **Move the state to HCP** (once, from the laptop that holds `infra/terraform.tfstate`):
+1. Turn off Render's own auto-deploy and add the id outputs:
    ```bash
-   terraform login
-   export TF_CLOUD_ORGANIZATION=<your-hcp-org>
    cd infra
-   terraform init -migrate-state    # answer yes: copies the local state to the workspace link-manager-prod
+   terraform plan    # only auto_deploy true → false on the api and the app, plus two new outputs
+   terraform apply
+   terraform output  # values for step 2
    ```
-   In HCP, open the workspace → **Settings → General → Execution mode → Local**. Check with `terraform plan`, then delete the local `terraform.tfstate*` files.
-2. **HCP token**: User settings → Tokens → create an API token (or a team token).
-3. **GitHub** → Settings → Secrets and variables → Actions:
-   - Secrets: `TF_API_TOKEN` (the HCP token), `RENDER_API_KEY`, `RENDER_OWNER_ID`
-   - Variable: `TF_CLOUD_ORGANIZATION`
-4. Optional: protect `main` and require the `test` and `terraform` checks before merging.
+2. GitHub → Settings → Secrets and variables → Actions:
+   - Secret: `RENDER_API_KEY`
+   - Variables (not secret): `RENDER_API_SERVICE_ID` = `api_service_id`, `RENDER_APP_SERVICE_ID` = `app_service_id`, `API_URL` = `api_url`, `APP_URL` = `app_url`
+3. Optional: protect `main` and require the `test` and `terraform-check` checks before merging.
 
-The first merge after this changes `auto_deploy` to `false` on both services (the plan shows `2 to change`). From then on, only the workflow deploys.
+If you ever recreate a service (`terraform destroy`, a new `name_prefix`), update the variables from `terraform output`.
 
 ### Deploying by hand
-Re-run the latest workflow on `main` (Actions → Test and deploy → Re-run all jobs), or deploy one service from the laptop:
+Re-run the latest workflow on `main` (Actions → Test and deploy → Re-run all jobs), or deploy one service from your machine:
 ```bash
 RENDER_API_KEY=rnd_... .github/scripts/render-deploy.sh "$(cd infra && terraform output -raw api_service_id)" "$(git rev-parse origin/main)"
 ```
