@@ -27,7 +27,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 3.3 Commit: `Add GitHub Actions pipeline: test, apply, deploy`
 
-## 4. README
+## 4. README ✅
 4.1 Update **Deploy to Render** and add **CI/CD** (pipeline, secrets, state migration)
 
 4.2 Commit: `Document the GitHub Actions deploy`
