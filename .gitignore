@@ -22,3 +22,12 @@ coverage/
 .DS_Store
 .idea/
 .vscode/
+
+# Terraform (state holds the DB password and JWT secret; the lock file is committed)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
+crash.log
