@@ -9,7 +9,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 1.3 Commits: `Add Phase 20 deploy to the roadmap and tech stack`, `Add Phase 20 deploy spec`
 
-## 2. Terraform
+## 2. Terraform ✅
 2.1 `infra/versions.tf`, `variables.tf`, `main.tf`, `outputs.tf`, `terraform.tfvars.example`
 
 2.2 `.gitignore` for Terraform files; commit `.terraform.lock.hcl`
@@ -18,7 +18,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 2.4 Commit: `Add Terraform config for Render`
 
-## 3. README
+## 3. README ✅
 3.1 **Deploy to Render** section
 
 3.2 Commit: `Document deploying to Render`

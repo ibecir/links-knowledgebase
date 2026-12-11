@@ -111,6 +111,59 @@ The defaults are the API on `8000` and the app on `5173`. If either port is take
 4. Allow the app's address in the API: `CORS_ORIGINS=http://localhost:5174` in `backend/.env` (comma-separated for several)
 5. Restart both (Vite and the API read `.env` only at start)
 
+## Deploy to Render (Terraform)
+
+The `infra/` folder describes the whole deployment in Terraform, on Render's free tier: a PostgreSQL 17 database, the API (FastAPI on Render's Python runtime) and the app (a static site). Render builds from `main` and redeploys on every merge. No Docker.
+
+### One-time setup
+1. Create a [Render](https://render.com) account and connect GitHub (**Account settings → Git**), granting access to this repository.
+2. Create an API key: **Account settings → API keys**.
+3. Find your owner id: the `tea-…` id in the workspace URL or **Workspace settings** (or `usr-…` for a personal account).
+4. Install Terraform: `brew install terraform` (1.6 or newer).
+
+### Create everything
+```bash
+export RENDER_API_KEY=rnd_...      # never commit these
+export RENDER_OWNER_ID=tea-...
+cd infra
+terraform init
+terraform plan                     # 4 resources to add: db, JWT secret, api, app
+terraform apply
+```
+`apply` prints `app_url`, `api_url` and `cors_origin`. The first build takes a few minutes; watch it in the Render dashboard.
+
+To change a default (name prefix, region, repo, branch), copy `terraform.tfvars.example` to `terraform.tfvars` and edit it.
+
+### Check it
+```bash
+curl <api_url>/api/health   # {"status":"ok","database":"ok"}
+```
+Open `app_url`, sign in, add a link, then reload `/teams` to check that deep links work. A second `terraform plan` should show no changes.
+
+**If `app_url` and `cors_origin` differ** (Render added a suffix because the name was taken), the browser will report a CORS error. Set `frontend_url = "<app_url>"` in `terraform.tfvars` and run `terraform apply` again. Or pick a unique `name_prefix`.
+
+### How the settings are wired
+| Setting | Where it comes from |
+|---|---|
+| `DATABASE_URL` | the database's internal connection string, rewritten to `postgresql+psycopg://` |
+| `JWT_SECRET` | `random_password`, generated once and kept in the state |
+| `CORS_ORIGINS` | the app's URL (`frontend_url`) |
+| `VITE_API_URL` | the API's URL + `/api`, baked in when the app is built |
+
+Migrations run on every API start (`alembic upgrade head && uvicorn …`), because free plans have no pre-deploy command.
+
+The state (`infra/terraform.tfstate`) is local and gitignored: it holds the database password and the JWT secret. Keep it; without it Terraform no longer knows the resources.
+
+### Free-tier limits
+- The API sleeps after 15 minutes without traffic; the first request then takes about a minute.
+- The free database has 1 GB and no backups, and **expires 30 days after creation** (deleted after 14 more days). Render emails you before. To start over with an empty database: `terraform apply -replace=render_postgres.db`.
+- One free database per Render workspace.
+
+### Tear down
+```bash
+cd infra && terraform destroy
+```
+
 ## Reference
 
 ### Database
