@@ -1,5 +1,6 @@
 import PermissionBadge from './PermissionBadge'
 import StatusBadge from './StatusBadge'
+import { textAction as action } from './styles'
 
 function hostOf(url) {
   try {
@@ -11,8 +12,6 @@ function hostOf(url) {
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 
-const action =
-  'rounded-md px-2 py-1 text-sm font-medium text-muted transition-colors hover:text-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary'
 
 // onEdit / onDelete / onShare are optional. Each button also needs the caller's permission:
 // Edit for "edit" or "owner"; Delete and Share for "owner" only. The server enforces the same rules.
@@ -51,7 +50,7 @@ export default function LinkCard({ link, onEdit, onDelete, onShare }) {
       </p>
 
       {!isOwner && link.owner_email && (
-        <p className="mt-1 truncate text-sm text-muted" title={link.owner_email}>
+        <p className="mt-1 break-all text-sm text-muted">
           Shared by {link.owner_email}
         </p>
       )}

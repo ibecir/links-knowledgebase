@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars (gitignored) to override the defaults in variables.tf.
+# Credentials do NOT go here: export RENDER_API_KEY and RENDER_OWNER_ID instead.
+
+# name_prefix  = "link-manager"
+# region       = "frankfurt"
+# repo_url     = "https://github.com/ibecir/links-knowledgebase"
+# branch       = "main"
+# frontend_url = "https://link-manager-app-abcd.onrender.com"

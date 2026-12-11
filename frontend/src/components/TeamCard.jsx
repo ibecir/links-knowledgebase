@@ -28,9 +28,11 @@ export default function TeamCard({ team, currentUserId, onRename, onDelete, onLe
           const labels = [member.id === team.owner_id && 'owner', member.id === currentUserId && 'you'].filter(Boolean)
           return (
             <li key={member.id} className="flex items-center justify-between gap-3 py-1.5">
-              <span className="min-w-0 truncate text-sm" title={member.email}>
-                {member.email}
-                {labels.length > 0 && <span className="ml-2 text-xs text-muted">{labels.join(' · ')}</span>}
+              <span className="min-w-0 text-sm">
+                <span className="break-all">{member.email}</span>
+                {labels.length > 0 && (
+                  <span className="ml-2 whitespace-nowrap text-xs text-muted">{labels.join(' · ')}</span>
+                )}
               </span>
               {isOwner && member.id !== currentUserId && (
                 <button

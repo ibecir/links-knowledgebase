@@ -38,6 +38,21 @@ describe('ShareDialog', () => {
     expect(await screen.findByRole('combobox', { name: 'Permission for bob@example.com' })).toHaveValue('view')
     expect(screen.getByRole('combobox', { name: 'Permission for Study group' })).toHaveValue('edit')
     expect(within(list()).getByText('team')).toBeInTheDocument()
+    // The name is its own element, so the tag never ends up inside cut-off text.
+    expect(within(list()).getByText('Study group')).toHaveClass('break-words')
+    expect(within(list()).getByText('bob@example.com')).toHaveClass('break-all')
+  })
+
+  it('focuses the email field once the shares have loaded, but not when switching back to Person', async () => {
+    api()
+    render(<ShareDialog link={link} onClose={vi.fn()} />)
+
+    expect(await screen.findByLabelText('Email')).toHaveFocus()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Team' }))
+    screen.getByRole('radio', { name: 'Person' }).focus()
+    fireEvent.click(screen.getByRole('radio', { name: 'Person' }))
+    expect(screen.getByRole('radio', { name: 'Person' })).toHaveFocus()
   })
 
   it('says "Not shared yet." when there are no shares', async () => {

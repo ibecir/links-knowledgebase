@@ -79,7 +79,14 @@ function ShareForm({ link, teams, onShared }) {
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
   const id = useId()
+  const emailRef = useRef(null)
   const noTeams = kind === 'team' && teams.length === 0
+
+  // The form mounts once the shares have loaded: start typing the email right away (D3).
+  // Only on mount, so switching back to Person with the arrow keys does not move focus.
+  useEffect(() => {
+    emailRef.current?.focus()
+  }, [])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -139,6 +146,7 @@ function ShareForm({ link, teams, onShared }) {
               Email
             </label>
             <input
+              ref={emailRef}
               id={`${id}-email`}
               type="email"
               inputMode="email"
@@ -237,10 +245,11 @@ function ShareList({ link, shares, onChanged, onRevoked }) {
             const name = targetName(share)
             const busy = busyId === share.id
             return (
-              <li key={share.id} className="flex items-center gap-2 py-1.5">
-                <span className="min-w-0 flex-1 truncate text-sm" title={name}>
-                  {name}
-                  {share.team && <span className="ml-2 text-xs text-muted">team</span>}
+              // Phones: the name on its own line, the controls under it. From sm up: one row.
+              <li key={share.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 sm:flex-nowrap">
+                <span className="min-w-0 basis-full text-sm sm:flex-1 sm:basis-auto">
+                  <span className={share.team ? 'break-words' : 'break-all'}>{name}</span>
+                  {share.team && <span className="ml-2 whitespace-nowrap text-xs text-muted">team</span>}
                 </span>
                 <select
                   aria-label={`Permission for ${name}`}

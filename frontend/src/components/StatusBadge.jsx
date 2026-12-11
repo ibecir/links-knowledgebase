@@ -1,4 +1,4 @@
-// Colors per status (see specs/tech-stack.md). Phase 20 adds processing, ready and failed.
+// Colors per status (see specs/tech-stack.md). Phase 21 adds processing, ready and failed.
 const STYLES = {
   pending: { pill: 'border-accent/60 bg-accent/15', dot: 'bg-accent' },
 }
