@@ -20,8 +20,8 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 2.5 Commit: `Move Terraform state to HCP and turn off Render auto-deploy`
 
-## 3. Workflow
-3.1 `.github/workflows/deploy.yml`: jobs `test`, `terraform`, `deploy`
+## 3. Workflow ✅
+3.1 `.github/workflows/deploy.yml`: jobs `test`, `terraform`, `deploy`; `.github/scripts/render-deploy.sh` triggers one deploy and waits for `live`
 
 3.2 Lint the workflow (`actionlint`)
 
