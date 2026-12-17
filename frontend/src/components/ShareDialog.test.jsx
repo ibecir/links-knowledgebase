@@ -47,7 +47,9 @@ describe('ShareDialog', () => {
     api()
     render(<ShareDialog link={link} onClose={vi.fn()} />)
 
-    expect(await screen.findByLabelText('Email')).toHaveFocus()
+    // The focus effect can run just after the field appears, so wait for it.
+    const email = await screen.findByLabelText('Email')
+    await waitFor(() => expect(email).toHaveFocus())
 
     fireEvent.click(screen.getByRole('radio', { name: 'Team' }))
     screen.getByRole('radio', { name: 'Person' }).focus()
