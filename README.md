@@ -113,7 +113,7 @@ The defaults are the API on `8000` and the app on `5173`. If either port is take
 
 ## Deploy to Render (Terraform)
 
-The `infra/` folder describes the whole deployment in Terraform, on Render's free tier: a PostgreSQL 17 database, the API (FastAPI on Render's Python runtime) and the app (a static site). Render builds from `main` and redeploys on every merge. No Docker.
+The `infra/` folder describes the whole deployment in Terraform, on Render's free tier: a PostgreSQL 17 database, the API (FastAPI on Render's Python runtime) and the app (a static site). No Docker. You run `terraform apply` by hand for infrastructure changes; every merge to `main` is tested and deployed by GitHub Actions (see [CI/CD](#cicd-github-actions)). Render does not deploy on its own.
 
 ### One-time setup
 1. Create a [Render](https://render.com) account and connect GitHub (**Account settings → Git**), granting access to this repository.
@@ -145,23 +145,70 @@ Open `app_url`, sign in, add a link, then reload `/teams` to check that deep lin
 ### How the settings are wired
 | Setting | Where it comes from |
 |---|---|
-| `DATABASE_URL` | the database's internal connection string, rewritten to `postgresql+psycopg://` |
+| `DATABASE_URL` | `database_url` (DigitalOcean) if set, else the Render database's internal connection string; rewritten to `postgresql+psycopg://` |
 | `JWT_SECRET` | `random_password`, generated once and kept in the state |
 | `CORS_ORIGINS` | the app's URL (`frontend_url`) |
 | `VITE_API_URL` | the API's URL + `/api`, baked in when the app is built |
 
 Migrations run on every API start (`alembic upgrade head && uvicorn …`), because free plans have no pre-deploy command.
 
-The state (`infra/terraform.tfstate`) is local and gitignored: it holds the database password and the JWT secret. Keep it; without it Terraform no longer knows the resources.
+The state (`infra/terraform.tfstate`) is local and gitignored: it holds the database password and the JWT secret. Keep it (and back it up); without it Terraform no longer knows the resources. CI never runs Terraform, so it does not need the state.
+
+### Production database (DigitalOcean)
+The live data is in a DigitalOcean PostgreSQL database, created outside Terraform. Its connection string goes in `infra/terraform.tfvars` (gitignored, never commit it):
+```hcl
+database_url = "postgresql://USER:PASSWORD@HOST:25060/defaultdb?sslmode=require"
+```
+**Without this line the API uses the Render database**, so keep the file on any machine that runs `terraform apply`. If the DigitalOcean cluster restricts its **trusted sources**, add the API's outbound IP addresses (Render → the API service → **Connect → Outbound**).
+
+**Switching:** remove (or restore) the line and run `terraform apply`. Each database keeps its own data; nothing is synced. To copy the data into a target that has no Link Manager tables yet:
+```bash
+pg_dump -Fc --no-owner --no-acl "$SOURCE_URL" -f link-manager.dump
+pg_restore --no-owner --no-acl --single-transaction -d "$TARGET_URL" link-manager.dump
+```
+The Render database accepts outside connections only from addresses on its allow list (Render → the database → **Networking**).
 
 ### Free-tier limits
 - The API sleeps after 15 minutes without traffic; the first request then takes about a minute.
-- The free database has 1 GB and no backups, and **expires 30 days after creation** (deleted after 14 more days). Render emails you before. To start over with an empty database: `terraform apply -replace=render_postgres.db`.
+- The Render database (the fallback) has 1 GB and no backups, and **expires 30 days after creation** (deleted after 14 more days). Render emails you before. To start over with an empty database: `terraform apply -replace=render_postgres.db`.
 - One free database per Render workspace.
 
 ### Tear down
 ```bash
 cd infra && terraform destroy
+```
+
+## CI/CD (GitHub Actions)
+
+`.github/workflows/deploy.yml` runs on every pull request and every push to `main`:
+
+| Job | Pull request | Merge to `main` |
+|---|---|---|
+| `test` | `pytest` (against a PostgreSQL 17 service), `npm test`, `npm run build` | same |
+| `terraform-check` | `terraform fmt -check` and `validate` (no state, no credentials) | same |
+| `deploy` | — | deploys the merged commit to the API, then the app, waits until both are live, then checks `/api/health` |
+
+`deploy` runs only if both checks passed, so a failing test ships nothing. Terraform never runs `apply` in CI: infrastructure changes stay a manual `terraform apply` on your machine.
+
+### One-time setup
+1. Turn off Render's own auto-deploy and add the id outputs:
+   ```bash
+   cd infra
+   terraform plan    # only auto_deploy true → false on the api and the app, plus two new outputs
+   terraform apply
+   terraform output  # values for step 2
+   ```
+2. GitHub → Settings → Secrets and variables → Actions:
+   - Secret: `RENDER_API_KEY`
+   - Variables (not secret): `RENDER_API_SERVICE_ID` = `api_service_id`, `RENDER_APP_SERVICE_ID` = `app_service_id`, `API_URL` = `api_url`, `APP_URL` = `app_url`
+3. Optional: protect `main` and require the `test` and `terraform-check` checks before merging.
+
+If you ever recreate a service (`terraform destroy`, a new `name_prefix`), update the variables from `terraform output`.
+
+### Deploying by hand
+Re-run the latest workflow on `main` (Actions → Test and deploy → Re-run all jobs), or deploy one service from your machine:
+```bash
+RENDER_API_KEY=rnd_... .github/scripts/render-deploy.sh "$(cd infra && terraform output -raw api_service_id)" "$(git rev-parse origin/main)"
 ```
 
 ## Reference
