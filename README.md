@@ -161,7 +161,17 @@ database_url = "postgresql://USER:PASSWORD@HOST:25060/defaultdb?sslmode=require"
 ```
 **Without this line the API uses the Render database**, so keep the file on any machine that runs `terraform apply`. If the DigitalOcean cluster restricts its **trusted sources**, add the API's outbound IP addresses (Render → the API service → **Connect → Outbound**).
 
-**Switching:** remove (or restore) the line and run `terraform apply`. Each database keeps its own data; nothing is synced. To copy the data into a target that has no Link Manager tables yet:
+**Changing the API's settings:** on the free plan, `terraform apply` cannot update an existing API service. It fails with `maintenance mode can only be configured for non-free tier services` ([provider bug #80](https://github.com/render-oss/terraform-provider-render/issues/80)). Until that is fixed:
+1. Change the value in `infra/` (or `terraform.tfvars`) as usual.
+2. Make the same change by hand in Render → the API service (**Environment** or **Settings**).
+3. Run `terraform plan`: it should show no changes for the API.
+
+This copies `DATABASE_URL` for DigitalOcean to the clipboard (macOS), in the form the app needs:
+```bash
+sed -n 's#^database_url = "postgresql://\(.*\)"#postgresql+psycopg://\1#p' infra/terraform.tfvars | tr -d '\n' | pbcopy
+```
+
+**Switching:** remove (or restore) the `database_url` line and set `DATABASE_URL` on the API to match, as above. For the Render database, use its internal URL with `postgresql+psycopg://` at the start. Each database keeps its own data; nothing is synced. To copy the data into a target that has no Link Manager tables yet:
 ```bash
 pg_dump -Fc --no-owner --no-acl "$SOURCE_URL" -f link-manager.dump
 pg_restore --no-owner --no-acl --single-transaction -d "$TARGET_URL" link-manager.dump
