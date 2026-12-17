@@ -145,10 +145,11 @@ The status badges are `pending` in yellow, `processing` in blue, `ready` in gree
 ## Deployment (added 2026-12-11, Phase 20)
 
 - **Render, free tier**, described in Terraform (≥ 1.6) in `infra/`, with the `render-oss/render` provider and `hashicorp/random`. Nothing is created by hand in the Render dashboard except the account, the GitHub connection and the API key.
-- Three resources in one region: a **Render Postgres 17** database (`plan = "free"`), the API as a **web service** on the native Python runtime (`plan = "free"`, `root_directory = "backend"`) and the app as a **static site** (`root_directory = "frontend"`, `publish_path = "dist"`, rewrite `/*` → `/index.html` for `react-router`). Still **no Docker**.
+- **Production database (changed 2026-12-17, Phase 20c): DigitalOcean Managed PostgreSQL 18**, created outside Terraform and reached over TLS (`sslmode=require`). Its connection string is the Terraform variable `database_url`, set in the gitignored `infra/terraform.tfvars`. Without it, the API uses the Render database, which stays as a fallback.
+- Three resources in one region: a **Render Postgres 17** database (`plan = "free"`, the fallback), the API as a **web service** on the native Python runtime (`plan = "free"`, `root_directory = "backend"`) and the app as a **static site** (`root_directory = "frontend"`, `publish_path = "dist"`, rewrite `/*` → `/index.html` for `react-router`). Still **no Docker**.
 - Releases come from CI, not from Render: `auto_deploy = false` (changed 2026-12-11, Phase 20b). See **CI/CD** below.
 - Free plans have no pre-deploy command, so the API's start command runs `alembic upgrade head` before `uvicorn`.
-- Terraform wires the settings: `DATABASE_URL` (the internal connection string, rewritten to `postgresql+psycopg://`), `JWT_SECRET` (`random_password`), `CORS_ORIGINS` (the app URL) and `VITE_API_URL` (the API URL + `/api`, baked in at build time).
+- Terraform wires the settings: `DATABASE_URL` (`database_url`, or else the Render database's internal connection string, rewritten to `postgresql+psycopg://`), `JWT_SECRET` (`random_password`), `CORS_ORIGINS` (the app URL) and `VITE_API_URL` (the API URL + `/api`, baked in at build time).
 - Credentials come from `RENDER_API_KEY` and `RENDER_OWNER_ID` in the shell. The Terraform state is local and gitignored, because it holds the database password and the JWT secret. `terraform apply` runs by hand, never in CI.
 - Free-tier limits we accept: the API sleeps after 15 minutes idle (about a minute to wake), and the free database expires 30 days after creation (it can be recreated with `terraform apply -replace=render_postgres.db`).
 

@@ -120,6 +120,10 @@ v1 is **Phases 0–19**: links, teams and sharing. Phase 20 deploys v1 to Render
 - Every merge to `main` runs the same checks, then deploys that exact commit to Render through its API and waits until it is live; a failed check ships nothing
 - Render's own auto-deploy is turned off; `terraform apply` stays manual, with local state
 
+### Phase 20c: Production database on DigitalOcean
+- The API uses a DigitalOcean PostgreSQL database, set with the Terraform variable `database_url` (never committed)
+- The data in the Render database is copied over; the Render database stays as a fallback
+
 ## Knowledge base (RAG)
 
 ### Phase 21: Status lifecycle
