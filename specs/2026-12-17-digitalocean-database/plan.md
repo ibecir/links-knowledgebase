@@ -10,8 +10,8 @@ See [requirements.md](requirements.md) and [validation.md](validation.md).
 
 2.2 README: the production database, switching and copying
 
-## 3. Data
-3.1 Back up, then drop, the old `defaultdb` tables ✅
+## 3. Data ✅
+3.1 Back up, then drop, the old `defaultdb` tables
 
 3.2 The user allows their IP address on the Render database
 
