@@ -6,14 +6,16 @@ locals {
   # Render names a service's subdomain after it when the name is free (see var.frontend_url).
   frontend_url = coalesce(var.frontend_url, "https://${local.app_name}.onrender.com")
 
-  # Render hands out postgresql://… (or postgres://…); the app uses psycopg 3.
+  # DigitalOcean when var.database_url is set, else the Render database below.
+  # Both hand out postgresql://… (or postgres://…); the app uses psycopg 3.
   database_url = replace(
-    render_postgres.db.connection_info.internal_connection_string,
+    coalesce(var.database_url, render_postgres.db.connection_info.internal_connection_string),
     "/^postgres(ql)?:\\/\\//",
     "postgresql+psycopg://",
   )
 }
 
+# The fallback database, used when var.database_url is null.
 # PostgreSQL 17 on the free plan: 1 GB, expires 30 days after creation.
 resource "render_postgres" "db" {
   name          = local.db_name

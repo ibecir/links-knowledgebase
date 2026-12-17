@@ -27,3 +27,10 @@ variable "frontend_url" {
   type        = string
   default     = null
 }
+
+variable "database_url" {
+  description = "Connection string of the external (DigitalOcean) database: postgresql://user:password@host:port/db?sslmode=require. Leave null to use the Render database."
+  type        = string
+  default     = null
+  sensitive   = true
+}

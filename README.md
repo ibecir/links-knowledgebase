@@ -145,7 +145,7 @@ Open `app_url`, sign in, add a link, then reload `/teams` to check that deep lin
 ### How the settings are wired
 | Setting | Where it comes from |
 |---|---|
-| `DATABASE_URL` | the database's internal connection string, rewritten to `postgresql+psycopg://` |
+| `DATABASE_URL` | `database_url` (DigitalOcean) if set, else the Render database's internal connection string; rewritten to `postgresql+psycopg://` |
 | `JWT_SECRET` | `random_password`, generated once and kept in the state |
 | `CORS_ORIGINS` | the app's URL (`frontend_url`) |
 | `VITE_API_URL` | the API's URL + `/api`, baked in when the app is built |
@@ -154,9 +154,23 @@ Migrations run on every API start (`alembic upgrade head && uvicorn …`), becau
 
 The state (`infra/terraform.tfstate`) is local and gitignored: it holds the database password and the JWT secret. Keep it (and back it up); without it Terraform no longer knows the resources. CI never runs Terraform, so it does not need the state.
 
+### Production database (DigitalOcean)
+The live data is in a DigitalOcean PostgreSQL database, created outside Terraform. Its connection string goes in `infra/terraform.tfvars` (gitignored, never commit it):
+```hcl
+database_url = "postgresql://USER:PASSWORD@HOST:25060/defaultdb?sslmode=require"
+```
+**Without this line the API uses the Render database**, so keep the file on any machine that runs `terraform apply`. If the DigitalOcean cluster restricts its **trusted sources**, add the API's outbound IP addresses (Render → the API service → **Connect → Outbound**).
+
+**Switching:** remove (or restore) the line and run `terraform apply`. Each database keeps its own data; nothing is synced. To copy the data into a target that has no Link Manager tables yet:
+```bash
+pg_dump -Fc --no-owner --no-acl "$SOURCE_URL" -f link-manager.dump
+pg_restore --no-owner --no-acl --single-transaction -d "$TARGET_URL" link-manager.dump
+```
+The Render database accepts outside connections only from addresses on its allow list (Render → the database → **Networking**).
+
 ### Free-tier limits
 - The API sleeps after 15 minutes without traffic; the first request then takes about a minute.
-- The free database has 1 GB and no backups, and **expires 30 days after creation** (deleted after 14 more days). Render emails you before. To start over with an empty database: `terraform apply -replace=render_postgres.db`.
+- The Render database (the fallback) has 1 GB and no backups, and **expires 30 days after creation** (deleted after 14 more days). Render emails you before. To start over with an empty database: `terraform apply -replace=render_postgres.db`.
 - One free database per Render workspace.
 
 ### Tear down
