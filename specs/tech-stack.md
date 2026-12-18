@@ -20,6 +20,7 @@ The core stack is **non-negotiable**. Changing anything in this file requires an
 | Frontend tests  | Vitest + React Testing Library           |
 | Deployment      | Render free tier, managed by Terraform (`render-oss/render` provider) |
 | CI/CD           | GitHub Actions: tests → Render deploy on every merge to `main` |
+| MCP server      | Official MCP Python SDK (`mcp` 2.x, `MCPServer`), stdio transport |
 
 ## Backend
 
@@ -74,7 +75,7 @@ backend/
 
 - `link_shares` has a CHECK constraint so that exactly one of `user_id`/`team_id` is set (`ck_link_shares_one_target`), a CHECK on `permission` (`ck_link_shares_permission`), unique constraints on `(link_id, user_id)` and `(link_id, team_id)`, and indexes on `user_id` and `team_id`. All three foreign keys use `ON DELETE CASCADE`.
 - Deleting a link or a team cascades to its shares and memberships.
-- `links`: `url` is `varchar(2048)`, `title` is `varchar(500)` (nullable), `status` is `varchar(20)` (default `pending`) guarded by the CHECK constraint `ck_links_status`. The CHECK allows only `pending` until Phase 21 widens it to `processing`, `ready` and `failed`. `owner_id` is indexed and uses `ON DELETE CASCADE`. `updated_at` is set by the DB on insert and by SQLAlchemy (`onupdate`) on every update. The same owner may save a URL more than once.
+- `links`: `url` is `varchar(2048)`, `title` is `varchar(500)` (nullable), `status` is `varchar(20)` (default `pending`) guarded by the CHECK constraint `ck_links_status`. The CHECK allows only `pending` until Phase 22 widens it to `processing`, `ready` and `failed`. `owner_id` is indexed and uses `ON DELETE CASCADE`. `updated_at` is set by the DB on insert and by SQLAlchemy (`onupdate`) on every update. The same owner may save a URL more than once.
 - `teams`: `name` is `varchar(100)`; `owner_id` uses `ON DELETE CASCADE`; the unique index `uq_teams_owner_lower_name` on `(owner_id, lower(name))`. `team_members`: both keys use `ON DELETE CASCADE`, and `user_id` is indexed. The owner is always a member.
 
 ### `.env.example`
@@ -161,6 +162,15 @@ The status badges are `pending` in yellow, `processing` in blue, `ready` in gree
 - **No Terraform runs in CI** and the state stays local (decided 2026-12-11: HCP Terraform is unavailable, and infrastructure changes are rare). Infrastructure changes are applied by hand with `terraform apply`; code releases go through CI.
 - **Test database in CI:** a `postgres:17` service container on the runner. That is CI only; local development still has no Docker.
 - **Secret:** `RENDER_API_KEY`. **Variables** (not secret, from `terraform output`): `RENDER_API_SERVICE_ID`, `RENDER_APP_SERVICE_ID`, `API_URL`, `APP_URL`.
+
+## MCP (added 2026-12-18, Phase 21)
+
+- **SDK:** the official MCP Python SDK, `mcp` 2.x (`from mcp.server import MCPServer`). Not the separate `fastmcp` package.
+- **Transport:** stdio only. The server is a local process started by the MCP client with `python -m app.mcp_server` from `backend/`, and it uses the same `DATABASE_URL` as the API. It is not deployed to Render.
+- **Identity:** every tool takes the user's `email`, the same email-only identity as sign-in (not a security boundary, see `mission.md`). The user is fetched or created, as on sign-in.
+- **Layering:** `mcp_server.py` is a thin layer like a router: validate the input with the existing schemas, call `services/`, and return the API's response shapes (`LinkRead`, `TeamRead`, `ShareRead`). Access goes through `services/access.py`.
+- **Errors:** anticipated failures raise `ToolError` with the same messages as the API (for example "Link not found", "Only the owner can share this link"), so the model sees `is_error: true` and can correct itself.
+- **Tests:** the SDK's in-memory `Client`, on the same rolled-back test session as the API tests.
 
 ## Explicitly not used
 
