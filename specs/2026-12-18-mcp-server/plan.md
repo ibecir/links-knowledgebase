@@ -20,7 +20,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 2.4 Commit: `Add an MCP server with link and team tools`
 
-## 3. Docs
+## 3. Docs ✅
 3.1 README: "Use with an MCP client" (Claude Code), with an example prompt
 
 3.2 Run every check in `validation.md`; mark the groups ✅

@@ -15,7 +15,7 @@ pytest -q
 
 ## C. Smoke test over stdio
 ```bash
-python - <<'PY'
+PYTHONPATH=$PWD python - <<'PY'
 import anyio
 from mcp import Client
 from mcp.client.stdio import StdioServerParameters
