@@ -11,7 +11,7 @@ See [requirements.md](requirements.md) for the scope and decisions, and [validat
 
 1.4 Commit: `Add Phase 21 MCP server spec`
 
-## 2. Server and tools
+## 2. Server and tools ✅
 2.1 `requirements.txt`: `mcp>=2.3,<3`
 
 2.2 `app/mcp_server.py`: `MCPServer`, a session opener, `add_link`, `list_links`, `share_link`, `list_teams`; `ToolError` for every anticipated failure
