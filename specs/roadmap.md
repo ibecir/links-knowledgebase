@@ -2,7 +2,7 @@
 
 The work is ordered in very small phases. Each phase is a thin slice that can be demoed. Finish one phase, including its tests, before starting the next.
 
-v1 is **Phases 0–19**: links, teams and sharing. Phase 20 deploys v1 to Render and Phase 20b automates that deploy with GitHub Actions. Phases 21 and later cover the RAG knowledge base and MCP.
+v1 is **Phases 0–19**: links, teams and sharing. Phase 20 deploys v1 to Render and Phase 20b automates that deploy with GitHub Actions. Phase 21 exposes the app to AI assistants over MCP, and Phases 22 and later cover the RAG knowledge base. (Replanned 2026-12-18: MCP moved ahead of RAG, because it needs only the v1 services; the `ask` tool joins Phase 26.)
 
 ## Foundation
 
@@ -124,36 +124,35 @@ v1 is **Phases 0–19**: links, teams and sharing. Phase 20 deploys v1 to Render
 - The API uses a DigitalOcean PostgreSQL database, set with the Terraform variable `database_url` (never committed)
 - The data in the Render database is copied over; the Render database stays as a fallback
 
+## MCP
+
+### Phase 21: MCP server
+- A local MCP server (`backend/app/mcp_server.py`, stdio) with the tools `add_link`, `list_links(scope)`, `share_link` and `list_teams`, with the user's email as a parameter
+- The tools reuse the existing `services/`, with no duplicated logic and no bypassing of the access rules
+- Tests through an in-memory MCP client, and README instructions for connecting from an MCP client (such as Claude Code)
+
 ## Knowledge base (RAG)
 
-### Phase 21: Status lifecycle
+### Phase 22: Status lifecycle
 - Allow the statuses `pending → processing → ready | failed`
 - The `StatusBadge` shows all four
 
-### Phase 22: RAG client service
+### Phase 23: RAG client service
 - `services/rag_client.py` wraps the external RAG API (base URL and key in config)
 - Mocked in tests
 
-### Phase 23: Send a link to RAG
+### Phase 24: Send a link to RAG
 - `POST /links/{id}/ingest` (owner or `edit`) sets `processing`, calls RAG, then sets `ready` or `failed`
 - An "Ingest" or "Retry" button in the UI
 
-### Phase 24: Automatic ingestion
+### Phase 25: Automatic ingestion
 - A new link is queued for ingestion in the background after it is created
 
-### Phase 25: Ask the knowledge base
+### Phase 26: Ask the knowledge base
 - `POST /ask` with `{question, scope: "mine" | "team" | "all", team_id?}` returns an answer and the source links
 - Sources are limited to links the user can access within the chosen scope, using `services/access.py`
 - An "Ask" page: a scope picker, a question box, the answer and the cited links
-
-## MCP
-
-### Phase 26: MCP server
-- Expose the tools `add_link`, `list_links(scope)`, `share_link`, `list_teams` and `ask(scope)`, with the user's email as a parameter
-- They reuse the existing `services/`, with no duplicated logic and no bypassing of the access rules
-
-### Phase 27: MCP docs and test
-- Instructions for connecting from an MCP client (such as Claude) and a smoke test
+- An `ask(scope)` tool on the MCP server (Phase 21), using the same service
 
 ## Rules for every phase
 

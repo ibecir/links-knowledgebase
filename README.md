@@ -74,6 +74,32 @@ cd backend && pytest                     # venv active; uses the local database 
 cd ../frontend && npm test               # mocks the API; no backend needed
 ```
 
+## Use with an MCP client (Claude Code)
+
+The backend includes an MCP server (`backend/app/mcp_server.py`), so an AI assistant can save, list and share links for you. It runs locally over stdio and uses the same database as the API (`DATABASE_URL` in `backend/.env`).
+
+| Tool | What it does |
+|---|---|
+| `add_link(email, url, title?)` | Save a link |
+| `list_links(email, scope, team_id?, limit?)` | `mine`, `shared` or `team` links, newest first |
+| `share_link(email, link_id, permission, share_with_email? \| team_id?)` | Share your own link with a person or a team |
+| `list_teams(email)` | Your teams and their members |
+
+Every tool acts as the user whose `email` you pass, with the same permissions as in the web app.
+
+Add it to Claude Code once (from the repository root; the absolute paths let Claude Code start it from any folder):
+
+```bash
+claude mcp add --transport stdio --env PYTHONPATH="$PWD/backend" link-manager \
+  -- "$PWD/backend/.venv/bin/python" -m app.mcp_server
+```
+
+Then, in Claude Code, run `/mcp` to check that `link-manager` is connected, and try:
+
+> Save https://modelcontextprotocol.io as "MCP docs" for ana@example.com, then list her links.
+
+To check the server without an assistant, run its tests: `cd backend && pytest tests/test_mcp_server.py`.
+
 ## Demo script
 
 Two people, **Ana** and **Bob**, and one team. Use a normal window for Ana and a **private window** for Bob: each window keeps its own sign-in, so both can be signed in at once. (In one window, **Switch user** works too.)
