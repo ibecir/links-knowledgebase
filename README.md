@@ -90,7 +90,7 @@ Every tool acts as the user whose `email` you pass, with the same permissions as
 Add it to Claude Code once (from the repository root; the absolute paths let Claude Code start it from any folder):
 
 ```bash
-claude mcp add --transport stdio --env PYTHONPATH="$PWD/backend" link-manager \
+claude mcp add -e PYTHONPATH="$PWD/backend" --transport stdio link-manager \
   -- "$PWD/backend/.venv/bin/python" -m app.mcp_server
 ```
 
